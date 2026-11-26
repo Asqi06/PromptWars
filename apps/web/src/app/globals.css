@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #faf8f4;
+  --bg-surface: #ffffff;
+  --text-ink: #14212b;
+  --text-muted: #4b5b67;
+  --border-subtle: #e2dfd7;
+  --brand-accent: #0f6b5e;
+  --brand-accent-dark: #0a4e45;
+  --status-safe: #0f6b5e;
+  --status-watch: #92400e;
+  --status-high: #c2410c;
+  --status-severe: #991b1b;
+}
+
+html[data-large-text='true'] {
+  font-size: 120%;
+}
+
+html[data-contrast='high'] {
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --text-ink: #000000;
+  --text-muted: #1f2937;
+  --border-subtle: #111827;
+  --brand-accent: #064e3b;
+  --brand-accent-dark: #022c22;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-ink);
+  font-family:
+    'Inter',
+    'Noto Sans Devanagari',
+    'Noto Nastaliq Urdu',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  line-height: 1.55;
+}
+
+*:focus-visible {
+  outline: 3px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}

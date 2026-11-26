@@ -1,0 +1,33 @@
+import type { UiDictionary } from './en';
+
+export const HI_DICT: UiDictionary = {
+  brandName: 'साँससाथी (SaansSaathi)',
+  tagline: 'आपकी हवा, आपका हिसाब।',
+  skipToContent: 'मुख्य सामग्री पर जाएँ',
+  navHome: 'साँस बजट',
+  navPlanner: 'स्मॉग प्लानर',
+  navRoomDoctor: 'रूम डॉक्टर',
+  navSwaps: 'दो खाते (Swaps)',
+  navEmergency: 'इमरजेंसी',
+  navCircles: 'मोहल्ला सर्कल',
+  navSchool: 'स्कूल मोड',
+  heroTitle: 'आज का परिवार साँस बजट',
+  heroSubtitle:
+    'WHO 2021 (15 µg/m³) के मुकाबले हर सदस्य का अनुमानित PM2.5 डोज़। हर संख्या फ़िज़िक्स इंजन से निकाली गई है, AI का अंदाज़ा नहीं।',
+  whoBenchmarkNote: 'मानक: WHO 2021 PM2.5 24 घंटे = 15 µg/m³ (वार्षिक = 5 µg/m³)',
+  topActionsHeading: 'प्रभाव रसीद (Impact Receipt) के साथ आज के कदम',
+  physicsBadge: 'फ़िज़िक्स इंजन · 200-सैंपल मोंटे-कार्लो रेंज',
+  changeProfile: 'प्रोफ़ाइल / परिवार बदलें',
+  largeText: 'बड़े अक्षर',
+  highContrast: 'हाई कॉन्ट्रास्ट',
+  deleteData: 'मेरा डेटा हटाएँ',
+  voiceAsk: 'बोलकर पूछें',
+  cigToggleLabel: 'सिगरेट तुलना दिखाएँ (समझने का उदाहरण, मेडिकल दावा नहीं)',
+  statusSafe: 'सुरक्षित',
+  statusWatch: 'सावधान',
+  statusHigh: 'अधिक',
+  statusSevere: 'गंभीर',
+  receiptToggle: 'प्रभाव रसीद — कैसे निकाला?',
+  bestWindowLabel: 'खिड़की खोलने का सबसे बेहतर समय',
+  emergencyHeading: 'गंभीर धुंध इमरजेंसी चेकलिस्ट',
+};
