@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "source": "Manufacturer AHAM AC-1 / GB/T 18801 CADR specifications & Dal Porto et al. (2022) Corsi-Rosenthal Box testing",
+  "url": "https://www.epa.gov/indoor-air-quality-iaq/guide-air-cleaners-home",
+  "targetCleanAirChangesPerHour": 4.8,
+  "models": [
+    { "id": "none", "name": "No Air Purifier", "cadrM3h": 0, "approxPriceInr": 0 },
+    { "id": "mi_4_lite", "name": "Xiaomi Smart Air Purifier 4 Lite", "cadrM3h": 360, "approxPriceInr": 10999 },
+    { "id": "coway_150", "name": "Coway AirMega 150", "cadrM3h": 303, "approxPriceInr": 14900 },
+    { "id": "philips_ac1215", "name": "Philips AC1215/20", "cadrM3h": 270, "approxPriceInr": 11999 },
+    { "id": "honeywell_v2", "name": "Honeywell Air Touch V2", "cadrM3h": 250, "approxPriceInr": 8499 },
+    { "id": "sharp_f40e", "name": "Sharp FP-F40E-W", "cadrM3h": 240, "approxPriceInr": 13500 },
+    { "id": "eureka_150", "name": "Eureka Forbes Air Purifier 150", "cadrM3h": 200, "approxPriceInr": 6999 },
+    { "id": "dyson_tp07", "name": "Dyson Purifier Cool TP07", "cadrM3h": 175, "approxPriceInr": 45900 },
+    { "id": "diy_cr_box", "name": "DIY Corsi-Rosenthal Box (4× MERV-13 + 18\" fan)", "cadrM3h": 450, "approxPriceInr": 3500 }
+  ],
+  "diyCorsiRosenthal": {
+    "cadrM3hRange": [380, 520],
+    "cadrM3hDefault": 450,
+    "costInrRange": [2800, 4200],
+    "materials": [
+      "1× 18-inch standard box/exhaust fan (~₹1,200–₹1,600)",
+      "4× MERV-13 or HEPA H11 panel filters (~₹1,400–₹2,400)",
+      "Cardboard base + duct tape (~₹200)"
+    ],
+    "source": "Dal Porto et al. (2022) UC Davis / Aerosol Science & Technology"
+  },
+  "plantMythBuster": {
+    "cadrPerPlantM3h": 0.015,
+    "source": "Cummings & Waring (2020), Journal of Exposure Science & Environmental Epidemiology (Drexel University)",
+    "url": "https://www.nature.com/articles/s41370-019-0175-9"
+  }
+}

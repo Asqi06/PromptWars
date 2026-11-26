@@ -1,0 +1,40 @@
+{
+  "version": "1.0.0",
+  "whoAqg2021": {
+    "pm25_24h_ug_m3": 15,
+    "pm25_annual_ug_m3": 5,
+    "source": "World Health Organization Global Air Quality Guidelines (2021)",
+    "url": "https://www.who.int/publications/i/item/9789240034228"
+  },
+  "cpcbPm25Tiers": [
+    { "id": "good", "label": "Good", "maxUgM3": 30, "icon": "check-circle" },
+    { "id": "satisfactory", "label": "Satisfactory", "maxUgM3": 60, "icon": "info" },
+    { "id": "moderate", "label": "Moderate", "maxUgM3": 90, "icon": "alert-triangle" },
+    { "id": "poor", "label": "Poor", "maxUgM3": 120, "icon": "alert-octagon" },
+    { "id": "very_poor", "label": "Very Poor", "maxUgM3": 250, "icon": "shield-alert" },
+    { "id": "severe", "label": "Severe", "maxUgM3": 9999, "icon": "siren" }
+  ],
+  "emergencyPm25ThresholdUgM3": 250,
+  "schoolThresholdsUgM3": {
+    "goMax": 60,
+    "modifyMax": 150,
+    "source": "WHO AQG 2021 & CPCB Graded Response Action Plan (GRAP) guidance",
+    "url": "https://cpcb.nic.in/"
+  },
+  "cigaretteAnalogy": {
+    "pm25PerCigarettePerDayUgM3": 22,
+    "label": "Communication analogy — not a medical claim",
+    "source": "Berkeley Earth (Muller & Muller, 2015) rough mortality-equivalence rule",
+    "url": "https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/"
+  },
+  "sensitivityMultipliers": {
+    "standard": 1.0,
+    "child": 0.85,
+    "elder": 0.80,
+    "pregnant": 0.80,
+    "asthma": 0.75,
+    "copd": 0.70,
+    "source": "WHO AQG 2021 vulnerable population precautionary adjustment"
+  },
+  "medicalDisclaimer": "Estimates show modelled PM2.5 exposure relative to WHO 2021 guidelines. This is not medical advice or a clinical diagnosis. For chest pain, severe shortness of breath, or blue lips, seek emergency care immediately (108 / 112)."
+}

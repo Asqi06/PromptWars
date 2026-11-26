@@ -1,0 +1,130 @@
+{
+  "version": "1.0.0",
+  "source": "CPCB India Transport & Biomass Emission Factors, ARAI (2021), IPCC 2006/2019 Guidelines",
+  "url": "https://cpcb.nic.in/",
+  "swaps": [
+    {
+      "id": "car_to_metro",
+      "category": "transport",
+      "title": "Switch 12 km car commute to Metro / electric bus",
+      "titleHi": "12 km कार की जगह मेट्रो या इलेक्ट्रिक बस लें",
+      "dailyDistanceKm": 12,
+      "personalExposureDeltaFactor": -0.02,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 0.48,
+        "noxGrams": 4.2,
+        "co2eGrams": 2160
+      },
+      "honestyNote": "If your car has AC on recirculation, switching to metro + walk barely lowers your own inhaled dose (and can be slightly higher without an N95 on the walk), but it saves ~2.16 kg CO2e and 0.48 g PM2.5 for the city every day.",
+      "honestyNoteHi": "अगर कार का AC रीसर्कुलेशन पर है, तो मेट्रो लेने से आपका निजी डोज़ लगभग नहीं घटता (बिना N95 पैदल चलने पर थोड़ा बढ़ भी सकता है), पर शहर के लिए रोज़ 2.16 kg CO2e और 0.48 g PM2.5 बचता है।",
+      "citation": "ARAI India Vehicle Emission Factors & Delhi Metro Rail Corp lifecycle data"
+    },
+    {
+      "id": "car_to_carpool",
+      "category": "transport",
+      "title": "Share office/school ride (3-person carpool)",
+      "titleHi": "ऑफिस या स्कूल के लिए 3 लोगों का कारपूल करें",
+      "dailyDistanceKm": 12,
+      "personalExposureDeltaFactor": 0.0,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 0.32,
+        "noxGrams": 2.8,
+        "co2eGrams": 1440
+      },
+      "honestyNote": "Personal lung dose stays nearly identical inside a shared car, while tailpipe PM2.5 and NOx on your street drop by two-thirds.",
+      "honestyNoteHi": "कारपूल से आपके खुद के फेफड़ों का डोज़ लगभग वही रहता है, लेकिन मोहल्ले की सड़क पर धुआँ और PM2.5 दो-तिहाई कम हो जाता है।",
+      "citation": "ARAI passenger car average emission factors (petrol/diesel fleet)"
+    },
+    {
+      "id": "scooter_to_bus",
+      "category": "transport",
+      "title": "Replace 10 km two-wheeler ride with AC electric bus + N95",
+      "titleHi": "10 km स्कूटर/बाइक की जगह AC इलेक्ट्रिक बस + N95 चुनें",
+      "dailyDistanceKm": 10,
+      "personalExposureDeltaFactor": -0.45,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 0.38,
+        "noxGrams": 2.1,
+        "co2eGrams": 720
+      },
+      "honestyNote": "Open two-wheeler riders breathe direct tailpipe plumes; shifting to an enclosed bus + fitted N95 cuts both your personal commute dose and city emissions.",
+      "honestyNoteHi": "दोपहिया पर सीधे गाड़ियों का धुआँ अंदर जाता है; बंद बस और N95 से आपका निजी डोज़ और शहर का प्रदूषण दोनों घटते हैं।",
+      "citation": "Goel et al. (2015) Delhi commuter microenvironment PM2.5 exposure study"
+    },
+    {
+      "id": "chulha_to_lpg",
+      "category": "cooking",
+      "title": "Switch from biomass/wood chulha to LPG with exhaust",
+      "titleHi": "लकड़ी/उपले के चूल्हे से LPG और एग्जॉस्ट फैन पर आएँ",
+      "personalExposureDeltaFactor": -0.68,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 18.5,
+        "noxGrams": 3.4,
+        "co2eGrams": 3100
+      },
+      "honestyNote": "Huge win on both ledgers: indoor kitchen PM2.5 spikes drop dramatically for the whole family while cutting neighbourhood biomass smoke.",
+      "honestyNoteHi": "दोनों खातों में बड़ा फायदा: रसोई का जहरीला धुआँ और मोहल्ले का PM2.5 दोनों तेजी से कम होते हैं।",
+      "citation": "WHO Household Energy Database & Balakrishnan et al. (2019) India HAP study"
+    },
+    {
+      "id": "lpg_to_induction",
+      "category": "cooking",
+      "title": "Shift boiling/simmering from LPG to induction + chimney",
+      "titleHi": "उबालने और धीमी आँच के लिए LPG की जगह इंडक्शन + चिमनी इस्तेमाल करें",
+      "personalExposureDeltaFactor": -0.18,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 0.65,
+        "noxGrams": 1.9,
+        "co2eGrams": 480
+      },
+      "honestyNote": "Frying/tadka still produces oil aerosols even on induction, so always run an exhaust fan for 20 minutes after cooking; NO2 drops sharply indoors.",
+      "honestyNoteHi": "इंडक्शन पर भी तड़के से तेल का धुआँ निकलता है, इसलिए खाना बनाने के 20 मिनट बाद तक एग्जॉस्ट चलाएँ; घर के अंदर NO2 काफी घटती है।",
+      "citation": "Singer et al. (2017) LBNL residential cooking pollutant emissions"
+    },
+    {
+      "id": "stop_leaf_burning",
+      "category": "waste",
+      "title": "Compost dry garden leaves instead of burning (per 5 kg pile)",
+      "titleHi": "सूखे पत्ते जलाने के बजाय कम्पोस्ट करें (प्रति 5 kg ढेर)",
+      "personalExposureDeltaFactor": -0.25,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 42.0,
+        "noxGrams": 11.5,
+        "co2eGrams": 6800
+      },
+      "honestyNote": "Open leaf/trash burning creates intense local PM2.5 plumes right at breathing height; stopping even one society pile protects hundreds of nearby windows.",
+      "honestyNoteHi": "सूखे पत्ते या कचरा जलाने से सीधे सांस की ऊँचाई पर जहरीला धुआँ फैलता है; एक ढेर रोकना सैकड़ों घरों की हवा बचाता है।",
+      "citation": "US EPA AP-42 Open Burning & CPCB Municipal Waste Burning Inventory"
+    },
+    {
+      "id": "electric_heater_over_coal",
+      "category": "heating",
+      "title": "Use oil/electric room heater instead of coal angithi/wood fire",
+      "titleHi": "कोयले की अंगीठी की जगह इलेक्ट्रिक/ऑयल हीटर इस्तेमाल करें",
+      "personalExposureDeltaFactor": -0.62,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 24.0,
+        "noxGrams": 4.8,
+        "co2eGrams": 4200
+      },
+      "honestyNote": "Indoor coal/wood angithis cause dangerous PM2.5 and carbon monoxide levels in winter; switching is one of the highest-impact immediate protections.",
+      "honestyNoteHi": "सर्दियों में कोयले की अंगीठी घर में खतरनाक PM2.5 और कार्बन मोनोऑक्साइड बनाती है; इसे बदलना तुरंत बड़ी सुरक्षा देता है।",
+      "citation": "WHO Indoor Air Quality Guidelines: Household Fuel Combustion"
+    },
+    {
+      "id": "waste_segregation",
+      "category": "waste",
+      "title": "Segregate wet & dry household waste (prevents landfill/street fires)",
+      "titleHi": "गीला और सूखा कचरा अलग रखें (कचरा जलने से रोकता है)",
+      "personalExposureDeltaFactor": 0.0,
+      "cityAvoidedPerDay": {
+        "pm25Grams": 1.8,
+        "noxGrams": 0.6,
+        "co2eGrams": 850
+      },
+      "honestyNote": "Does not measurably change your own indoor PM2.5 today, but reduces street trash burning and landfill methane fires across your city.",
+      "honestyNoteHi": "इससे आज आपके घर के अंदर का PM2.5 सीधे नहीं घटता, लेकिन शहर में कचरा और लैंडफिल जलने से होने वाला धुआँ कम होता है।",
+      "citation": "CPCB Solid Waste Management Rules & IPCC Waste Sector factors"
+    }
+  ]
+}
