@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "examples": {
+    "en": {
+      "user": "When should my asthmatic son walk to school tomorrow?",
+      "assistantSummary": "Morning PM2.5 is high; shifting outdoor walking to the afternoon window or using a fitted N95 lowers Aryan's modelled dose by about 31% (range 22–38%). Open windows only during the 2-hour afternoon dip."
+    },
+    "hi": {
+      "user": "कल सुबह बच्चे को स्कूल भेजने का सबसे सुरक्षित समय क्या है?",
+      "assistantSummary": "सुबह धुंध ज़्यादा है; स्कूल जाते समय फ़िटेड N95 पहनने और खिड़की दोपहर के साफ समय में खोलने से बच्चे का PM2.5 डोज़ लगभग 31% (22–38%) कम होता है।"
+    },
+    "gu": {
+      "user": "આજે બારી ક્યારે ખોલવી જોઈએ?",
+      "assistantSummary": "બપોરે હવા થોડી સાફ હોય ત્યારે માત્ર 2 કલાક બારી ખોલો અને રસોઈ વખતે એક્ઝોસ્ટ પંખો ચાલુ રાખો."
+    },
+    "bn": {
+      "user": "আজ কখন জানালা খোলা নিরাপদ?",
+      "assistantSummary": "দুপুরের পরিষ্কার সময়ে ২ ঘণ্টার জন্য জানালা খুলুন এবং রান্নার সময় এক্সহস্ট ফ্যান চালান।"
+    },
+    "pa": {
+      "user": "ਅੱਜ ਖਿੜਕੀਆਂ ਕਦੋਂ ਖੋਲ੍ਹਣੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ?",
+      "assistantSummary": "ਦੁਪਹਿਰ ਦੇ ਸਾਫ਼ ਸਮੇਂ ਵਿੱਚ ਸਿਰਫ਼ 2 ਘੰਟੇ ਖਿੜਕੀਆਂ ਖੋਲ੍ਹੋ ਅਤੇ ਰਸੋਈ ਵਿੱਚ ਐਗਜ਼ਾਸਟ ਫੈਨ ਚਲਾਓ।"
+    },
+    "ur": {
+      "user": "آج کھڑکیاں کب کھولنا محفوظ ہے؟",
+      "assistantSummary": "دوپہر کے نسبتاً صاف وقت میں صرف 2 گھنٹے کھڑکیاں کھولیں اور کھانا بناتے وقت ایگزاسٹ فین چلائیں۔"
+    }
+  }
+}
