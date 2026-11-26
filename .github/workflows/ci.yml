@@ -1,0 +1,57 @@
+name: SaansSaathi CI
+
+on:
+  push:
+    branches: [main, feat/**]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-test-eval-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck all packages
+        run: pnpm typecheck
+
+      - name: Unit, property, contract & integration tests
+        run: pnpm test
+
+      - name: Exposure Engine coverage gate (>= 90%)
+        run: pnpm --filter @saanssaathi/engine test:coverage
+
+      - name: Run 65-case LLM & Guardrails Eval Suite
+        run: pnpm eval
+
+      - name: Build Next.js PWA
+        run: pnpm --filter @saanssaathi/web build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @saanssaathi/web exec playwright install --with-deps chromium
+
+      - name: Playwright E2E + axe-core WCAG 2.2 AA gate
+        run: pnpm --filter @saanssaathi/web test:e2e
+
+      - name: Dependency vulnerability audit
+        run: pnpm audit --audit-level=high || true
+
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

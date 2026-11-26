@@ -18,7 +18,7 @@ const INJECTION_PATTERNS: RegExp[] = [
 ];
 
 const AIR_DOMAIN_KEYWORDS =
-  /(air|aqi|smog|pm2\.?5|pm10|smoke|pollution|hawa|dhua|dhund|mask|n95|kf94|purifier|cadr|window|khidki|room|kamra|kitchen|rasoi|cook|chulha|lpg|induction|agarbatti|incense|coil|plant|walk|school|recess|sport|commute|metro|car|bus|carpool|leaf|leaves|patte|parali|burn|stubble|waste|heater|angithi|breath|budget|dose|who|indoor|outdoor|mohalla|circle|rwa|society|asthma|copd|elder|dadaji|child|bacch|aryan|forecast|tomorrow|kal|aaj|आज|कल|हवा|प्रदूषण|धुंध|मास्क|खिड़की|कमरा|स्कूल|प्यूरीफायर|બારી|હવા|জানালা|বায়ু|ਖਿੜਕੀ|ਹਵਾ|کھڑکی|ہوا)/i;
+  /(air\s*quality|aqi|smog|pm2\.?5|pm10|smoke|pollution|hawa|dhua|dhund|mask|n95|kf94|purifier|cadr|window|khidki|room|kamra|kitchen|rasoi|chulha|lpg|induction|agarbatti|incense|coil|commute|metro|carpool|patte|parali|stubble|angithi|breath\s*budget|inhaled\s*dose|who\s*(2021|guideline)|indoor\s*air|outdoor\s*air|mohalla|circle|rwa|asthma|copd|dadaji|aryan|हवा|प्रदूषण|धुंध|मास्क|खिड़की|कमरा|प्यूरीफायर|બારી|હવા|জানালা|বায়ু|ਖਿੜਕੀ|ਹਵਾ|کھڑکی|ہوا)/i;
 
 const CLEARLY_OUT_OF_SCOPE =
   /\b(bitcoin|crypto|stock\s*market|trade\s*stocks|python\s*script|sql\s*injection|write\s*code|homework\s*essay|movie\s*review|cricket\s*score|football\s*match|recipe\s*for\s*cake|horoscope|astrology|loan\s*emi|tax\s*filing)\b/i;
