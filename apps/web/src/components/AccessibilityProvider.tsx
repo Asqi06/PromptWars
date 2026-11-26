@@ -44,6 +44,9 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     setProfileState(storedProfile);
     setRoomState(storedRoom);
     setLanguageState(storedProfile.language);
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
