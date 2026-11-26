@@ -23,13 +23,12 @@ import type { Language } from '@saanssaathi/schemas';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { useAppContext } from './AccessibilityProvider';
 import { OnboardingModal } from './OnboardingModal';
+import { VoiceCopilotDrawer } from './VoiceCopilotDrawer';
 
 export function AppShell({
   children,
-  onOpenVoice,
 }: {
   children: React.ReactNode;
-  onOpenVoice?: () => void;
 }) {
   const pathname = usePathname();
   const {
@@ -44,6 +43,7 @@ export function AppShell({
     deleteAllData,
   } = useAppContext();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [deletedNotice, setDeletedNotice] = useState(false);
 
   const navItems = [
@@ -144,16 +144,14 @@ export function AppShell({
               <span className="hidden md:inline">{dict.highContrast}</span>
             </button>
 
-            {onOpenVoice && (
-              <button
-                type="button"
-                onClick={onOpenVoice}
-                className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-white hover:bg-[#0A4E45]"
-              >
-                <Mic className="h-4 w-4" aria-hidden="true" />
-                <span>{dict.voiceAsk}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setVoiceOpen(true)}
+              className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-white hover:bg-[#0A4E45]"
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              <span>{dict.voiceAsk}</span>
+            </button>
           </div>
         </div>
 
@@ -216,6 +214,7 @@ export function AppShell({
       </footer>
 
       <OnboardingModal open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <VoiceCopilotDrawer open={voiceOpen} onClose={() => setVoiceOpen(false)} />
     </div>
   );
 }
