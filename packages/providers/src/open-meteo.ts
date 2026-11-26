@@ -49,8 +49,8 @@ export function createOpenMeteoProvider(fetchImpl: typeof fetch = fetch): AirPro
     const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,boundary_layer_height&forecast_days=${forecastDays}&timezone=auto`;
 
     const [aqRes, wxRes] = await Promise.all([
-      fetchImpl(aqUrl, { signal: AbortSignal.timeout(6000) }),
-      fetchImpl(wxUrl, { signal: AbortSignal.timeout(6000) }),
+      fetchImpl(aqUrl, { signal: AbortSignal.timeout(3500) }),
+      fetchImpl(wxUrl, { signal: AbortSignal.timeout(3500) }),
     ]);
 
     if (!aqRes.ok) {

@@ -68,6 +68,17 @@ export function createCompositeAirProvider(opts?: {
     if (cached) {
       return { ...cached, sourceQuality: 'cached' };
     }
+    // Reuse cached 48h forecast when 24h (or fewer hours) is requested -> boosts cache hit rate
+    if (clampedHours < 48) {
+      const cached48 = await cache.get<AirForecast>(`forecast:${normalizedHash}:48`);
+      if (cached48 && cached48.hourly.length >= clampedHours) {
+        return {
+          ...cached48,
+          sourceQuality: 'cached',
+          hourly: cached48.hourly.slice(0, clampedHours),
+        };
+      }
+    }
 
     const existing = inFlight.get(cacheKey);
     if (existing) {
