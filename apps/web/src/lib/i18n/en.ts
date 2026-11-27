@@ -9,6 +9,12 @@ export interface UiDictionary {
   navEmergency: string;
   navCircles: string;
   navSchool: string;
+  tabToday: string;
+  tabHomeSwaps: string;
+  tabCommunity: string;
+  tabEmergency: string;
+  listenSummary: string;
+  easyReading: string;
   heroTitle: string;
   heroSubtitle: string;
   whoBenchmarkNote: string;
@@ -40,23 +46,29 @@ export const EN_DICT: UiDictionary = {
   navEmergency: 'Emergency',
   navCircles: 'Mohalla Circles',
   navSchool: 'School Mode',
-  heroTitle: 'Today’s Family Breath Budget',
+  tabToday: 'Today',
+  tabHomeSwaps: 'Home & Habits',
+  tabCommunity: 'Mohalla & School',
+  tabEmergency: 'Help / Emergency',
+  listenSummary: 'Read Aloud',
+  easyReading: 'Bigger Text',
+  heroTitle: 'Today’s Air & Family Breath Budget',
   heroSubtitle:
-    'Deterministic PM2.5 inhaled dose vs WHO 2021 24-hour guideline (15 µg/m³). Every number is physics-calculated, never guessed by AI.',
-  whoBenchmarkNote: 'Benchmark: WHO 2021 PM2.5 24h = 15 µg/m³ (Annual = 5 µg/m³)',
-  topActionsHeading: 'Top Actions with Impact Receipts',
-  physicsBadge: 'Deterministic Physics Engine · 200-sample Monte-Carlo',
-  changeProfile: 'Switch Persona / Profile',
-  largeText: 'Large Text',
+    'Simple steps to keep your family safe today — calculated with real air physics, never guessed by AI.',
+  whoBenchmarkNote: 'Safe standard: WHO 24-hour limit (15 µg/m³)',
+  topActionsHeading: 'What to Do Today (Simple Steps)',
+  physicsBadge: 'Verified by Physics Engine · Not AI Guesswork',
+  changeProfile: 'Change City / Family',
+  largeText: 'Bigger Text',
   highContrast: 'High Contrast',
   deleteData: 'Delete My Data',
-  voiceAsk: 'Ask SaansSaathi',
-  cigToggleLabel: 'Show cigarette analogy (communication aid, not medical claim)',
+  voiceAsk: 'Speak / Ask',
+  cigToggleLabel: 'Show cigarette comparison (easy visual aid, not medical advice)',
   statusSafe: 'Safe',
-  statusWatch: 'Watch',
-  statusHigh: 'High',
-  statusSevere: 'Severe',
-  receiptToggle: 'Impact Receipt — How calculated',
-  bestWindowLabel: 'Best Window-Opening Hours',
-  emergencyHeading: 'Severe Smog Action Checklist',
+  statusWatch: 'Be Careful',
+  statusHigh: 'Unhealthy',
+  statusSevere: 'Very Severe',
+  receiptToggle: 'Why? See math & sources (Impact Receipt)',
+  bestWindowLabel: 'Best Time to Open Windows',
+  emergencyHeading: 'Emergency Help & Severe Smog Steps',
 };

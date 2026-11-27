@@ -122,12 +122,34 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
           )}
 
           <div>
-            <label htmlFor="room-area" className="flex justify-between text-xs font-semibold text-ink">
-              <span>Room Floor Area (m²)</span>
-              <span>
-                {room.areaM2} m² ({Math.round(room.areaM2 * 10.764)} sq ft · Vol{' '}
-                {diagnosis.simulation.roomVolumeM3} m³)
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-bold text-ink">How big is your room?</span>
+              <span className="text-xs font-semibold text-muted">
+                {room.areaM2} m² (~{Math.round(room.areaM2 * 10.764)} sq ft)
               </span>
+            </div>
+            <div className="mb-3 grid grid-cols-3 gap-2">
+              {[
+                { label: 'Small Bedroom', area: 12 },
+                { label: 'Medium Room', area: 20 },
+                { label: 'Large Hall', area: 38 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => updateRoom({ areaM2: preset.area })}
+                  className={`tap-target rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                    Math.abs(room.areaM2 - preset.area) <= 2
+                      ? 'border-accent bg-accent text-white'
+                      : 'border-border bg-canvas text-ink hover:border-accent'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <label htmlFor="room-area" className="block text-xs font-semibold text-muted">
+              Room Floor Area (m²) — fine-tune if needed
             </label>
             <input
               id="room-area"
@@ -137,7 +159,7 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
               step={1}
               value={room.areaM2}
               onChange={(e) => updateRoom({ areaM2: Number(e.target.value) })}
-              className="mt-1.5 w-full accent-accent"
+              className="mt-1.5 h-3 w-full accent-accent"
             />
           </div>
 

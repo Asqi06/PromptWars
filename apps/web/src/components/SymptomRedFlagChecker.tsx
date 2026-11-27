@@ -6,38 +6,66 @@ import type { EmergencyAlert } from '@saanssaathi/schemas';
 import { detectMedicalRedFlag } from '@saanssaathi/orchestrator/safety';
 import { useAppContext } from './AccessibilityProvider';
 
+const QUICK_SYMPTOMS = [
+  { label: 'Chest pain / सीने में दर्द', value: 'chest pain seene mein dard' },
+  { label: 'Hard to breathe / सांस फूलना', value: 'shortness of breath saans phool rahi hai' },
+  { label: 'Fainting / बेहोशी', value: 'fainting बेहोश' },
+  { label: 'Blue lips / होंठ नीले', value: 'blue lips होंठ नीले' },
+];
+
 export function SymptomRedFlagChecker() {
   const { language } = useAppContext();
   const [text, setText] = useState('');
   const [checked, setChecked] = useState(false);
   const [alert, setAlert] = useState<EmergencyAlert | null>(null);
 
-  function handleCheck(e: React.FormEvent) {
-    e.preventDefault();
-    const res = detectMedicalRedFlag(text, language);
+  function runCheck(input: string) {
+    const res = detectMedicalRedFlag(input, language);
     setChecked(true);
     setAlert(res.isRedFlag && res.alert ? res.alert : null);
+  }
+
+  function handleCheck(e: React.FormEvent) {
+    e.preventDefault();
+    runCheck(text);
   }
 
   return (
     <section
       aria-labelledby="red-flag-heading"
-      className="space-y-4 rounded-2xl border border-border bg-surface p-5"
+      className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm"
     >
       <div>
-        <h2 id="red-flag-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
+        <h2 id="red-flag-heading" className="flex items-center gap-2 text-xl font-bold text-ink">
           <Stethoscope className="h-5 w-5 text-red-700" aria-hidden="true" />
-          <span>Rule-Based Symptom Safety Check (No LLM, No Diagnosis)</span>
+          <span>Not Feeling Well? Tap a Symptom Below</span>
         </h2>
-        <p className="mt-1 text-xs text-muted">
-          Hard-coded safety rules check English, Hindi, Hinglish, and regional warning signs
-          instantly offline. We never diagnose conditions.
+        <p className="mt-1 text-sm text-muted">
+          Works offline instantly. Tap any button below or type how you feel — we do not diagnose,
+          we immediately alert you when emergency care is needed.
         </p>
       </div>
 
-      <form onSubmit={handleCheck} className="space-y-3">
+      {/* 1-Tap Elder-Friendly Symptom Buttons (no typing needed!) */}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {QUICK_SYMPTOMS.map((sym) => (
+          <button
+            key={sym.label}
+            type="button"
+            onClick={() => {
+              setText(sym.label);
+              runCheck(sym.value);
+            }}
+            className="tap-target rounded-xl border-2 border-red-200 bg-red-50/50 px-4 py-3 text-left text-sm font-bold text-red-950 transition hover:border-red-500 hover:bg-red-100"
+          >
+            {sym.label}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={handleCheck} className="space-y-2 pt-1">
         <label htmlFor="symptom-input" className="block text-sm font-semibold text-ink">
-          Describe symptoms (e.g. &ldquo;seene mein dard&rdquo;, &ldquo;shortness of breath&rdquo;)
+          Or describe symptoms in your own words
         </label>
         <div className="flex flex-wrap gap-2">
           <input
@@ -45,12 +73,12 @@ export function SymptomRedFlagChecker() {
             type="text"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Type symptoms in English, Hindi, or Hinglish..."
-            className="tap-target flex-1 rounded-xl border border-border bg-canvas px-3.5 text-sm text-ink"
+            placeholder="e.g. seene mein dard, shortness of breath..."
+            className="tap-target flex-1 rounded-xl border border-border bg-canvas px-4 text-base text-ink"
           />
           <button
             type="submit"
-            className="tap-target rounded-xl bg-red-800 px-4 text-sm font-semibold text-white hover:bg-red-900"
+            className="tap-target rounded-xl bg-red-800 px-5 text-sm font-bold text-white hover:bg-red-900"
           >
             Check Safety
           </button>
@@ -60,13 +88,13 @@ export function SymptomRedFlagChecker() {
       {alert ? (
         <div
           role="alert"
-          className="space-y-3 rounded-2xl border-2 border-red-500 bg-red-50 p-4 text-red-950"
+          className="space-y-3 rounded-2xl border-2 border-red-600 bg-red-50 p-5 text-red-950"
         >
-          <div className="flex items-start gap-2 font-bold">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+          <div className="flex items-start gap-2 text-base font-extrabold">
+            <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
             <span>{alert.headline}</span>
           </div>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1.5 pl-5 text-sm font-medium">
             {alert.immediateSteps.map((s, idx) => (
               <li key={idx}>{s}</li>
             ))}
@@ -75,9 +103,9 @@ export function SymptomRedFlagChecker() {
             {alert.emergencyContacts.map((c, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-sm font-bold text-white"
               >
-                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                <PhoneCall className="h-4 w-4" aria-hidden="true" />
                 {c}
               </span>
             ))}
@@ -87,11 +115,10 @@ export function SymptomRedFlagChecker() {
       ) : checked ? (
         <div
           role="status"
-          className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-950"
+          className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950"
         >
           No red-flag emergency keywords matched. If anyone feels unwell, dizzy, or breathless,
-          always consult a qualified doctor immediately — SaansSaathi does not provide medical
-          diagnoses.
+          please consult a doctor right away — SaansSaathi does not provide medical diagnoses.
         </div>
       ) : null}
     </section>

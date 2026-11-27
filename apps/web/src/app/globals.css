@@ -6,8 +6,8 @@
   --bg-canvas: #faf8f4;
   --bg-surface: #ffffff;
   --text-ink: #14212b;
-  --text-muted: #4b5b67;
-  --border-subtle: #e2dfd7;
+  --text-muted: #465561;
+  --border-subtle: #dedad0;
   --brand-accent: #0f6b5e;
   --brand-accent-dark: #0a4e45;
   --status-safe: #0f6b5e;
@@ -16,16 +16,20 @@
   --status-severe: #991b1b;
 }
 
+html {
+  font-size: 16px;
+}
+
 html[data-large-text='true'] {
-  font-size: 120%;
+  font-size: 125%;
 }
 
 html[data-contrast='high'] {
   --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
   --text-ink: #000000;
-  --text-muted: #1f2937;
-  --border-subtle: #111827;
+  --text-muted: #111827;
+  --border-subtle: #000000;
   --brand-accent: #064e3b;
   --brand-accent-dark: #022c22;
 }
@@ -40,7 +44,7 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 *:focus-visible {
@@ -60,6 +64,6 @@ body {
 }
 
 .tap-target {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 48px;
+  min-width: 48px;
 }

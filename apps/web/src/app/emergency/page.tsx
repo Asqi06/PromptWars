@@ -1,19 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertOctagon, Bell, CheckSquare, ShieldAlert } from 'lucide-react';
+import { AlertOctagon, Bell, CheckSquare, PhoneCall, ShieldAlert } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useAppContext } from '@/components/AccessibilityProvider';
 import { SymptomRedFlagChecker } from '@/components/SymptomRedFlagChecker';
 import { usePlanData } from '@/lib/use-plan-data';
 
 const CHECKLIST_ITEMS = [
-  'Seal outer doors and windows; place damp towels along wide door gaps if frames are leaky.',
-  'Run air purifier (or DIY Corsi-Rosenthal box) continuously on medium-high in the family bedroom.',
-  'Cancel all outdoor sports, jogging, and morning walks — move children and elders strictly indoors.',
-  'Use a well-fitted N95/KF94 respirator for any unavoidable outdoor commute (never mask kids under 2).',
-  'Pause agarbatti, dhoop, candles, mosquito coils, and deep-frying; run kitchen exhaust 20 min post-cooking.',
-  'Keep prescribed asthma/COPD rescue inhalers accessible and follow your doctor’s written action plan.',
+  'Close all outer doors and windows; place a damp cloth at wide door gaps.',
+  'Turn ON your air purifier (or DIY Corsi-Rosenthal box) in the bedroom.',
+  'Cancel outdoor walks and sports — keep kids and elders comfortably indoors.',
+  'Wear a snug N95 / KF94 mask if you must step outside (never mask children under 2).',
+  'Avoid agarbatti, dhoop, mosquito coils, and deep-frying; run kitchen exhaust.',
+  'Keep prescribed asthma or COPD inhalers within easy reach.',
 ];
 
 export default function EmergencyPage() {
@@ -28,71 +28,92 @@ export default function EmergencyPage() {
 
   async function enableEveningNudge() {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNudgeStatus('Browser notifications unavailable — evening plan preview is shown on Home.');
+      setNudgeStatus('Browser notifications unavailable — evening plan is always shown on Today.');
       return;
     }
     const perm = await Notification.requestPermission();
     if (perm === 'granted') {
       new Notification('SaansSaathi Evening-Before Nudge', {
-        body: `Tomorrow's peak PM2.5 in ${profile.cityLabel}: ${data?.plan.peakOutdoorPm25 ?? 260} µg/m³. Open windows only ${data?.plan.bestVentilationWindow.startHour ?? 13}:00–${data?.plan.bestVentilationWindow.endHour ?? 15}:00.`,
+        body: `Tomorrow's peak PM2.5 in ${profile.cityLabel}: ${data?.plan.peakOutdoorPm25 ?? 260} µg/m³.`,
       });
       setNudgeStatus('Evening-before severe smog alert enabled!');
     } else {
-      setNudgeStatus('Notification permission declined — check Home each evening for next-day plan.');
+      setNudgeStatus('Notification permission declined — check Today each evening for tomorrow’s plan.');
     }
   }
 
   return (
     <AppShell>
       <div className="space-y-6">
-        <header className="rounded-2xl border-2 border-red-400 bg-red-50/70 p-5 text-red-950">
+        {/* Giant 1-Tap Emergency Call & Calm Header */}
+        <header className="space-y-4 rounded-3xl border-2 border-red-500 bg-red-50 p-5 text-red-950 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="flex items-center gap-2 text-2xl font-bold">
-                <AlertOctagon className="h-6 w-6 text-red-700" aria-hidden="true" />
+              <h1 className="flex items-center gap-2 text-2xl font-extrabold sm:text-3xl">
+                <AlertOctagon className="h-7 w-7 text-red-700" aria-hidden="true" />
                 <span>{dict.emergencyHeading}</span>
               </h1>
-              <p className="mt-1 text-sm text-red-900">
-                Calm, actionable one-screen protocol for severe smog episodes (PM2.5 &ge; 250 µg/m³).
-                Current peak forecast in {profile.cityLabel}:{' '}
-                <strong>{data?.plan.peakOutdoorPm25 ?? '—'} µg/m³</strong>.
+              <p className="mt-1 text-base text-red-900">
+                Calm, simple steps for severe smog days in <strong>{profile.cityLabel}</strong>{' '}
+                (today’s peak: <strong>{data?.plan.peakOutdoorPm25 ?? '—'} µg/m³</strong>).
               </p>
             </div>
             <button
               type="button"
               onClick={enableEveningNudge}
-              className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-semibold text-white hover:bg-red-900"
+              className="tap-target inline-flex items-center gap-2 rounded-2xl border-2 border-red-800 bg-white px-4 py-2.5 text-sm font-bold text-red-900 hover:bg-red-100"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
-              <span>Enable Evening-Before Nudge</span>
+              <span>Evening Alert</span>
             </button>
           </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <a
+              href="tel:108"
+              className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-red-800 px-5 py-3.5 text-base font-extrabold text-white shadow-sm hover:bg-red-900"
+            >
+              <PhoneCall className="h-5 w-5" aria-hidden="true" />
+              <span>Call 108 — Ambulance (India)</span>
+            </a>
+            <a
+              href="tel:112"
+              className="tap-target flex items-center justify-center gap-2 rounded-2xl border-2 border-red-800 bg-white px-5 py-3.5 text-base font-extrabold text-red-900 hover:bg-red-100"
+            >
+              <PhoneCall className="h-5 w-5" aria-hidden="true" />
+              <span>Call 112 — National Emergency</span>
+            </a>
+          </div>
+
           {nudgeStatus && (
-            <p role="status" className="mt-2 text-xs font-semibold text-red-900">
+            <p role="status" className="text-sm font-semibold text-red-900">
               {nudgeStatus}
             </p>
           )}
         </header>
 
+        {/* Symptom Checker RIGHT below emergency numbers so elders don't scroll far */}
+        <SymptomRedFlagChecker />
+
         <section
           aria-label="Severe Smog Checklist"
-          className="rounded-2xl border border-border bg-surface p-5"
+          className="rounded-2xl border border-border bg-surface p-5 shadow-sm"
         >
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-ink">
+          <h2 className="mb-3 flex items-center gap-2 text-xl font-bold text-ink">
             <CheckSquare className="h-5 w-5 text-accent" aria-hidden="true" />
-            <span>6-Step Home Shield Protocol</span>
+            <span>6 Easy Steps to Protect Your Home</span>
           </h2>
-          <ul className="space-y-2.5">
+          <ul className="space-y-3">
             {CHECKLIST_ITEMS.map((item, idx) => (
               <li key={idx}>
-                <label className="tap-target flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-canvas p-3.5 text-sm">
+                <label className="tap-target flex cursor-pointer items-start gap-3.5 rounded-2xl border border-border bg-canvas p-4 text-base">
                   <input
                     type="checkbox"
                     checked={checked[idx]}
                     onChange={() => toggleItem(idx)}
-                    className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
+                    className="mt-1 h-5 w-5 shrink-0 accent-accent"
                   />
-                  <span className={checked[idx] ? 'line-through text-muted' : 'text-ink'}>
+                  <span className={checked[idx] ? 'line-through text-muted' : 'font-medium text-ink'}>
                     {item}
                   </span>
                 </label>
@@ -101,13 +122,11 @@ export default function EmergencyPage() {
           </ul>
         </section>
 
-        <SymptomRedFlagChecker />
-
         <div className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4 text-xs text-muted">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
           <p>
-            Medical boundary: SaansSaathi provides modelled exposure guidance only. For chest pain,
-            persistent wheezing, blue lips, or severe breathlessness, call 108 / 112 immediately.
+            Safety notice: SaansSaathi helps reduce smog exposure — it does not diagnose illness.
+            For chest pain, severe wheezing, or blue lips, call 108 or 112 immediately.
           </p>
         </div>
       </div>
