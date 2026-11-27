@@ -124,15 +124,28 @@ export async function runCopilot(
         toolContext,
       });
 
-      const rawParsed = JSON.parse(turn.rawJson) as Record<string, unknown>;
+      let rawParsed: Record<string, unknown>;
+      try {
+        rawParsed = JSON.parse(turn.rawJson) as Record<string, unknown>;
+      } catch {
+        correctionHint = 'Previous response was not valid JSON. Return strictly valid JSON matching the schema.';
+        continue;
+      }
+
       const validated = CopilotResponseSchema.safeParse({
         ...rawParsed,
+        language: rawParsed.language ?? request.language,
         usedFallback: false,
         toolsInvoked: turn.toolsInvoked ?? [],
       });
 
       if (!validated.success) {
         correctionHint = `Previous JSON failed schema validation: ${validated.error.issues[0]?.message ?? 'invalid schema'}. Return valid JSON only.`;
+        continue;
+      }
+
+      if (validated.data.language !== request.language) {
+        correctionHint = `Previous response used language "${validated.data.language}" instead of requested "${request.language}". Reply strictly in "${request.language}".`;
         continue;
       }
 

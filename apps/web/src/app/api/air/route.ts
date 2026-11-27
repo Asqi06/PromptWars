@@ -13,11 +13,11 @@ export async function GET(request: NextRequest) {
   const hours = Number.isFinite(hoursParam) ? Math.max(12, Math.min(48, Math.round(hoursParam))) : 24;
 
   const { airProvider } = getServerRuntime();
-  const [airNow, forecast, fires] = await Promise.all([
-    airProvider.getAirNow(parsedHash.data),
+  const [forecast, fires] = await Promise.all([
     airProvider.getForecast(parsedHash.data, hours),
     airProvider.getNearbyFires(parsedHash.data),
   ]);
+  const airNow = await airProvider.getAirNow(parsedHash.data);
 
   return NextResponse.json(
     { airNow, forecast, fires, cacheStats: airProvider.cacheStats() },

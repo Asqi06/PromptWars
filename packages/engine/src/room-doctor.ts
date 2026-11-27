@@ -26,15 +26,17 @@ export interface RoomDiagnosis {
 }
 
 export function diagnoseRoom(room: RoomProfile, forecast: AirForecast): RoomDiagnosis {
-  const outdoor24 = forecast.hourly.slice(0, 24).map((h) => h.pm25);
+  const rawOutdoor = forecast.hourly.slice(0, 24).map((h) => h.pm25);
+  const outdoor24 = rawOutdoor.length > 0 ? rawOutdoor : [150];
+  const safeCadr = Math.max(0, Number.isFinite(room.cadrM3h) ? room.cadrM3h : 0);
   const sources = buildIndoorSourceSchedule(room, outdoor24.length);
   const baseSim = simulateIndoorMassBalance(room, outdoor24, sources);
 
   const recommendedCadrM3h = Math.ceil(
     baseSim.roomVolumeM3 * PURIFIERS.targetCleanAirChangesPerHour,
   );
-  const cleanAirChangesPerHour = Number((room.cadrM3h / baseSim.roomVolumeM3).toFixed(2));
-  const isPurifierAdequate = room.cadrM3h >= recommendedCadrM3h * 0.85;
+  const cleanAirChangesPerHour = Number((safeCadr / baseSim.roomVolumeM3).toFixed(2));
+  const isPurifierAdequate = safeCadr >= recommendedCadrM3h * 0.85;
 
   const simulation: RoomSimulation = {
     roomVolumeM3: baseSim.roomVolumeM3,

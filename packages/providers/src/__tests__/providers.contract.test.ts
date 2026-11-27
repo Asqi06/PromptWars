@@ -113,6 +113,9 @@ describe('@saanssaathi/providers — Contract Tests', () => {
     expect(AirForecastSchema.safeParse(forecast).success).toBe(true);
     expect(forecast.sourceQuality).toBe('estimated');
     expect(forecast.hourly).toHaveLength(24);
+    // Review I3: Estimated baseline must align hourly[h].hourOfDay === h % 24
+    expect(forecast.hourly[0]!.hourOfDay).toBe(0);
+    expect(forecast.hourly[13]!.hourOfDay).toBe(13);
   });
 
   it('returns empty fire hotspots when FIRMS key omitted and parses CSV when key provided', async () => {

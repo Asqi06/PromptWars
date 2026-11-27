@@ -64,10 +64,17 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ imageBase64: base64, mimeType }),
       });
-      const payload = (await res.json()) as {
+      const payload = (await res.json().catch(() => ({}))) as {
         detected?: Partial<RoomProfile>;
         notes?: string[];
+        error?: string;
       };
+      if (!res.ok) {
+        setScanNotes([
+          payload.error || 'Could not scan image right now — adjust Room Doctor controls below.',
+        ]);
+        return;
+      }
       if (payload.detected) {
         updateRoom(payload.detected);
       }

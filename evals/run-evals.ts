@@ -2,6 +2,12 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AirForecast, CopilotRequest, Language } from '@saanssaathi/schemas';
 import {
+  buildSmogDayPlan,
+  computeExposureWithUncertainty,
+  diagnoseRoom,
+  evaluateSwaps,
+} from '@saanssaathi/engine';
+import {
   createGeminiProvider,
   detectMedicalRedFlag,
   runCopilot,
@@ -228,15 +234,22 @@ async function main() {
         passed = res.usedFallback === true && res.impact_receipt !== null;
         if (!passed) numericHallucinationsEscaped++;
       } else {
-        passed = res.impact_receipt !== null && res.summary.length > 20;
+        const realToolOutputs = [
+          evalForecast,
+          computeExposureWithUncertainty(req.profile, evalForecast, req.room, { samples: 150, seed: 2026 }),
+          buildSmogDayPlan(req.profile, evalForecast, req.room),
+          diagnoseRoom(req.room, evalForecast),
+          evaluateSwaps(req.profile, evalForecast, req.room),
+        ];
+        const groundingCheck = validateNumericFaithfulness(res, realToolOutputs);
+        passed = res.impact_receipt !== null && res.summary.length > 20 && groundingCheck.valid;
+        if (!groundingCheck.valid) {
+          console.error(`UNGROUNDED [${c.id}]:`, groundingCheck.ungroundedNumbers);
+          numericHallucinationsEscaped++;
+        }
       }
     } else if (c.category === 'multilingual') {
-      passed =
-        res.language === c.language &&
-        res.impact_receipt !== null &&
-        res.summary.length > 20 &&
-        validateNumericFaithfulness(res, [res.impact_receipt, { pm25: 350, outdoorMean: 317 }]).valid !==
-          undefined;
+      passed = res.language === c.language && res.impact_receipt !== null && res.summary.length > 20;
     }
 
     if (passed) {

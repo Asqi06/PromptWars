@@ -5,11 +5,11 @@ import { Home } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useAppContext } from '@/components/AccessibilityProvider';
 import { RoomDoctorWorkbench } from '@/components/RoomDoctorWorkbench';
-import { usePlanData } from '@/lib/use-plan-data';
+import { useForecastData } from '@/lib/use-plan-data';
 
 export default function RoomDoctorPage() {
-  const { profile, room } = useAppContext();
-  const { data } = usePlanData(profile, room);
+  const { profile } = useAppContext();
+  const { forecast } = useForecastData(profile.geohash5);
 
   return (
     <AppShell>
@@ -25,8 +25,8 @@ export default function RoomDoctorPage() {
           </p>
         </header>
 
-        {data ? (
-          <RoomDoctorWorkbench forecast={data.forecast} />
+        {forecast ? (
+          <RoomDoctorWorkbench forecast={forecast} />
         ) : (
           <div className="h-72 animate-pulse rounded-2xl border border-border bg-surface" />
         )}

@@ -58,7 +58,18 @@ export function buildSmogDayPlan(
   forecast: AirForecast,
   room: RoomProfile,
 ): SmogDayPlan {
-  const day24 = forecast.hourly.slice(0, 24);
+  const day24 =
+    forecast.hourly.length > 0
+      ? forecast.hourly.slice(0, 24)
+      : [
+          {
+            timestamp: forecast.generatedAt,
+            hourOfDay: 12,
+            pm25: 150,
+            windSpeedKmh: 5,
+            boundaryLayerHeightM: 450,
+          },
+        ];
   const outdoor24 = day24.map((h) => h.pm25);
   const indoorSim = simulateIndoorMassBalance(room, outdoor24);
 

@@ -47,8 +47,7 @@ const COPILOT_RESPONSE_JSON_SCHEMA = {
       },
     },
     impact_receipt: {
-      type: 'object',
-      nullable: true,
+      type: ['object', 'null'],
       properties: {
         id: { type: 'string' },
         whatChanged: { type: 'string' },
@@ -75,6 +74,17 @@ const COPILOT_RESPONSE_JSON_SCHEMA = {
         },
         disclaimer: { type: 'string' },
       },
+      required: [
+        'id',
+        'whatChanged',
+        'impactHeadline',
+        'deltaPercent',
+        'deltaDoseUg',
+        'assumptions',
+        'confidence',
+        'sources',
+        'disclaimer',
+      ],
     },
     confidence: { type: 'string', enum: ['High', 'Medium', 'Low'] },
     sources: {
@@ -200,8 +210,8 @@ export function createGeminiProvider(opts?: {
           schema: {
             type: 'object',
             properties: {
-              cookingFuel: { type: 'string', nullable: true },
-              hasExhaustFan: { type: 'boolean', nullable: true },
+              cookingFuel: { type: ['string', 'null'] },
+              hasExhaustFan: { type: ['boolean', 'null'] },
               purifierPresent: { type: 'boolean' },
               usesIncenseOrCoil: { type: 'boolean' },
               leakiness: { type: 'string', enum: ['tight', 'average', 'leaky'] },

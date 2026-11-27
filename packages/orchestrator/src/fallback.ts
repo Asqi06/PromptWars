@@ -55,7 +55,7 @@ export function buildDeterministicFallbackResponse(
   const plan = buildSmogDayPlan(request.profile, forecast, request.room);
   const member = exposure.members[0]!;
 
-  if (/(room|kamra|purifier|cadr|plant|cook|chulha|agarbatti|incense|box|corsi)/i.test(lower)) {
+  if (/(room|kamra|purifier|cadr|plant|cook|chulha|agarbatti|incense|box|corsi|कमरे|पौधे|प्यूरीफायर|रसोई|चूल्हा)/i.test(lower)) {
     const diag = diagnoseRoom(request.room, forecast);
     return {
       mode: 'fallback_deterministic',

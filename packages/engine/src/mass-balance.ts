@@ -65,13 +65,23 @@ export function simulateIndoorMassBalance(
   const volumeM3 = safeArea * safeHeight;
   const safeCadr = Math.max(0, Number.isFinite(room.cadrM3h) ? room.cadrM3h : 0);
 
+  const rawP = overrides?.penetrationP;
   const P = Math.max(
     0.1,
-    Math.min(1, overrides?.penetrationP ?? defaults.penetrationFactorP[room.leakiness]),
+    Math.min(1, rawP !== undefined && Number.isFinite(rawP) ? rawP : defaults.penetrationFactorP[room.leakiness]),
   );
-  const baseAch = Math.max(0, overrides?.baseAch ?? defaults.leakinessAch[room.leakiness]);
-  const k = Math.max(0, overrides?.depositionK ?? defaults.depositionRateKPerHour);
-  const srcMult = Math.max(0, overrides?.sourceMultiplier ?? 1);
+  const rawAch = overrides?.baseAch;
+  const baseAch = Math.max(
+    0,
+    rawAch !== undefined && Number.isFinite(rawAch) ? rawAch : defaults.leakinessAch[room.leakiness],
+  );
+  const rawK = overrides?.depositionK;
+  const k = Math.max(
+    0,
+    rawK !== undefined && Number.isFinite(rawK) ? rawK : defaults.depositionRateKPerHour,
+  );
+  const rawMult = overrides?.sourceMultiplier;
+  const srcMult = Math.max(0, rawMult !== undefined && Number.isFinite(rawMult) ? rawMult : 1);
 
   const hours = outdoorHourlyPm25.length > 0 ? outdoorHourlyPm25 : [150];
   const sources =
@@ -94,8 +104,10 @@ export function simulateIndoorMassBalance(
   const invVol = 1 / volumeM3;
 
   for (let i = 0; i < hours.length; i++) {
-    const cOut = hours[i]! > 0 ? hours[i]! : 0;
-    const sRate = (sources[i]! > 0 ? sources[i]! : 0) * srcMult;
+    const rawOut = hours[i] ?? 0;
+    const cOut = Number.isFinite(rawOut) && rawOut > 0 ? rawOut : 0;
+    const rawSrc = sources[i] ?? 0;
+    const sRate = (Number.isFinite(rawSrc) && rawSrc > 0 ? rawSrc : 0) * srcMult;
     const isWindowOpen = openWindowMask[i % 24] === 1;
     const a = baseAch + (isWindowOpen ? defaults.windowOpenExtraAch : 0);
     const pEff = isWindowOpen ? (P + 0.12 < 1 ? P + 0.12 : 1) : P;

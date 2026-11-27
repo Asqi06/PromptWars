@@ -60,3 +60,33 @@ export function usePlanData(
 
   return { data, loading, offlineFallback };
 }
+
+/**
+ * Fetches only the geohash forecast (GET /api/air) so interactive sliders in Room Doctor & Swaps
+ * recalculate instantaneously via client-side @saanssaathi/engine without firing redundant /api/plan calls.
+ */
+export function useForecastData(geohash5: string) {
+  const [forecast, setForecast] = useState<AirForecast | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/air?geohash=${encodeURIComponent(geohash5)}&hours=24`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<{ forecast: AirForecast }>;
+      })
+      .then((payload) => {
+        if (active && payload.forecast) setForecast(payload.forecast);
+      })
+      .catch(() => {
+        if (!active) return;
+        const cached = loadLastPlanSnapshot<PlanBundle>();
+        if (cached?.forecast) setForecast(cached.forecast);
+      });
+    return () => {
+      active = false;
+    };
+  }, [geohash5]);
+
+  return { forecast };
+}

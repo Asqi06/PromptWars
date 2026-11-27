@@ -195,5 +195,17 @@ describe('Exposure Engine — Unit Tests', () => {
     expect(plan.hourlySlots.length).toBe(24);
     const school = evaluateSchoolAir(forecast);
     expect(school.status).toBe('GO');
+    // Review I6: GO status must report 0 deltaPercent and 0 deltaDoseUg
+    expect(school.receipt.deltaPercent).toEqual({ p10: 0, p50: 0, p90: 0 });
+    expect(school.receipt.deltaDoseUg).toEqual({ p10: 0, p50: 0, p90: 0 });
+
+    // Review I6: NaN/Infinity inputs to mass-balance and empty forecast to planner must never throw or yield NaN/Infinity
+    const infSim = simulateIndoorMassBalance(zeroRoom, [Infinity, NaN, 50], [NaN, 0, 0], {
+      baseAch: Number.NaN,
+      depositionK: Number.NaN,
+    });
+    expect(infSim.hourlyIndoorPm25.every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
+    const emptyPlan = buildSmogDayPlan(emptyRoutineProfile, { ...forecast, hourly: [] }, zeroRoom);
+    expect(emptyPlan.hourlySlots.length).toBeGreaterThanOrEqual(1);
   });
 });

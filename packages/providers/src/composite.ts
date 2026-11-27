@@ -18,9 +18,11 @@ import type { CacheAdapter, CompositeAirProvider } from './types.js';
 export function buildEstimatedBaselineForecast(geohash5: string, hours = 24): AirForecast {
   const clampedHours = Math.max(1, Math.min(72, Math.round(hours)));
   const now = new Date();
+  // Align hourly[0] to local midnight 00:00 so hour index matches clock hour (0..23)
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
   const hourly = Array.from({ length: clampedHours }, (_, idx) => {
-    const dt = new Date(now.getTime() + idx * 3600_000);
-    const hourOfDay = dt.getHours();
+    const dt = new Date(startOfDay.getTime() + idx * 3600_000);
+    const hourOfDay = idx % 24;
     // Typical North India winter diurnal curve: morning & night inversion peaks, afternoon dip
     const isAfternoon = hourOfDay >= 12 && hourOfDay <= 16;
     const isPeak = (hourOfDay >= 6 && hourOfDay <= 9) || hourOfDay >= 20 || hourOfDay <= 2;
@@ -111,8 +113,9 @@ export function createCompositeAirProvider(opts?: {
     getForecast,
     async getAirNow(geohash5: string): Promise<AirNow> {
       const fc = await getForecast(geohash5, 24);
-      const currentHour = new Date().getHours();
-      const pt = fc.hourly.find((h) => h.hourOfDay === currentHour) ?? fc.hourly[0]!;
+      // Approximate IST (UTC+5:30) fallback when running on UTC serverless hosts
+      const istHour = Math.floor(((Date.now() / 60_000 + 330) % 1440) / 60);
+      const pt = fc.hourly.find((h) => h.hourOfDay === istHour) ?? fc.hourly[0]!;
       return AirNowSchema.parse({
         geohash5: fc.geohash5,
         observedAt: pt.timestamp,

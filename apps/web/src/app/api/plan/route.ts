@@ -28,11 +28,12 @@ export async function POST(request: NextRequest) {
 
   const { profile, room, includeCigaretteAnalogy } = parsed.data;
   const { airProvider } = getServerRuntime();
-  const [airNow, forecast, fires] = await Promise.all([
-    airProvider.getAirNow(profile.geohash5),
+  // Fetch 48h forecast first so getAirNow hits the warm cache without duplicate upstream calls
+  const [forecast, fires] = await Promise.all([
     airProvider.getForecast(profile.geohash5, 48),
     airProvider.getNearbyFires(profile.geohash5),
   ]);
+  const airNow = await airProvider.getAirNow(profile.geohash5);
 
   const exposure = computeExposureWithUncertainty(profile, forecast, room, {
     samples: 200,

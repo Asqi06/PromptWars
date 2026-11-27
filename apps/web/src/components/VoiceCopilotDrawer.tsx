@@ -23,6 +23,7 @@ export function VoiceCopilotDrawer({ open, onClose }: { open: boolean; onClose: 
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [response, setResponse] = useState<CopilotResponse | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
 
@@ -32,6 +33,7 @@ export function VoiceCopilotDrawer({ open, onClose }: { open: boolean; onClose: 
     const trimmed = questionText.trim();
     if (!trimmed) return;
     setLoading(true);
+    setErrorMsg(null);
     try {
       const res = await fetch('/api/copilot', {
         method: 'POST',
@@ -43,11 +45,27 @@ export function VoiceCopilotDrawer({ open, onClose }: { open: boolean; onClose: 
           room,
         }),
       });
-      const data = (await res.json()) as CopilotResponse;
-      setResponse(data);
-      if (data.summary) {
-        speakText(data.summary, language);
+      const payload = (await res.json().catch(() => ({}))) as Partial<CopilotResponse> & {
+        error?: string;
+      };
+      if (!res.ok || !Array.isArray(payload.actions)) {
+        setResponse(null);
+        setErrorMsg(
+          payload.error ||
+            (res.status === 429
+              ? 'Too many requests. Please wait a few seconds and try again.'
+              : 'Could not get an answer right now. Please try again.'),
+        );
+        return;
       }
+      const validResponse = payload as CopilotResponse;
+      setResponse(validResponse);
+      if (validResponse.summary) {
+        speakText(validResponse.summary, language);
+      }
+    } catch {
+      setResponse(null);
+      setErrorMsg('Network unavailable. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -119,6 +137,15 @@ export function VoiceCopilotDrawer({ open, onClose }: { open: boolean; onClose: 
             {loading && (
               <div className="rounded-xl border border-border bg-canvas p-4 text-sm text-muted">
                 Running Exposure Engine tools & verifying numbers…
+              </div>
+            )}
+
+            {errorMsg && !loading && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-400 bg-amber-50 p-4 text-sm font-medium text-amber-950"
+              >
+                {errorMsg}
               </div>
             )}
 

@@ -10,19 +10,31 @@ import { SchoolDecisionPanel } from '@/components/SchoolDecisionPanel';
 export default function SchoolPage() {
   const { profile } = useAppContext();
   const [decision, setDecision] = useState<SchoolDecision | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setErrorMsg(null);
     fetch('/api/school', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ geohash5: profile.geohash5 }),
     })
-      .then((r) => r.json() as Promise<SchoolDecision>)
+      .then(async (r) => {
+        const body = (await r.json().catch(() => ({}))) as SchoolDecision & { error?: string };
+        if (!r.ok || !body.status) {
+          throw new Error(body.error || 'Could not load school air decision.');
+        }
+        return body;
+      })
       .then((d) => {
         if (active) setDecision(d);
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (active) {
+          setErrorMsg(err instanceof Error ? err.message : 'Unable to load school decision.');
+        }
+      });
     return () => {
       active = false;
     };
@@ -43,7 +55,14 @@ export default function SchoolPage() {
           </p>
         </header>
 
-        {decision ? (
+        {errorMsg ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-400 bg-amber-50 p-4 text-sm font-medium text-amber-950"
+          >
+            {errorMsg}
+          </div>
+        ) : decision ? (
           <SchoolDecisionPanel decision={decision} />
         ) : (
           <div className="h-56 animate-pulse rounded-2xl border border-border bg-surface" />

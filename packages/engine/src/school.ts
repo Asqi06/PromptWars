@@ -68,16 +68,22 @@ export function evaluateSchoolAir(forecast: AirForecast): SchoolDecision {
         savingsPct > 0
           ? `Moving vigorous school sports indoors cuts student school-hour inhaled PM2.5 by ~${savingsPct}% (range ${Math.max(0, savingsPct - 10)}–${Math.min(80, savingsPct + 10)}%)`
           : `School-hour PM2.5 (${mean} µg/m³) is within GO threshold (<= ${goMax} µg/m³)`,
-      deltaPercent: {
-        p10: Math.max(0, savingsPct - 10),
-        p50: savingsPct,
-        p90: Math.min(80, savingsPct + 10),
-      },
-      deltaDoseUg: {
-        p10: Number((mean * 0.4).toFixed(1)),
-        p50: Number((mean * 0.6).toFixed(1)),
-        p90: Number((mean * 0.85).toFixed(1)),
-      },
+      deltaPercent:
+        savingsPct > 0
+          ? {
+              p10: Math.max(0, savingsPct - 10),
+              p50: savingsPct,
+              p90: Math.min(80, savingsPct + 10),
+            }
+          : { p10: 0, p50: 0, p90: 0 },
+      deltaDoseUg:
+        savingsPct > 0
+          ? {
+              p10: Number((mean * 0.4).toFixed(1)),
+              p50: Number((mean * 0.6).toFixed(1)),
+              p90: Number((mean * 0.85).toFixed(1)),
+            }
+          : { p10: 0, p50: 0, p90: 0 },
       assumptions: [
         'Child vigorous ventilation rate (1.95 m³/h) is 3× light indoor activity (0.65 m³/h) — EPA EFH',
         `Evaluated over 08:00–14:00 forecast window (mean ${mean} µg/m³, peak ${peak} µg/m³)`,
