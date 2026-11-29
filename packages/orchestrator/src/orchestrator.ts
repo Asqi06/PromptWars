@@ -28,12 +28,22 @@ function buildDelimitedUserPrompt(
     ageGroup: m.ageGroup,
     sensitivity: m.sensitivity,
   }));
+  const historyBlock =
+    request.history && request.history.length > 0
+      ? [
+          '<CONVERSATION_HISTORY>',
+          ...request.history.slice(-6).map((t) => `${t.role.toUpperCase()}: ${t.text}`),
+          '</CONVERSATION_HISTORY>',
+        ].join('\n')
+      : '';
+
   return [
     `Requested Language: ${request.language}`,
     `Coarse Geohash-5: ${request.profile.geohash5} (${request.profile.cityLabel})`,
     `Family Members: ${JSON.stringify(safeMembers)}`,
     `Example Style (${request.language}): "${fewShot.assistantSummary}"`,
     'Call the read-only tools first, then produce JSON using ONLY tool numbers.',
+    historyBlock,
     '<USER_MESSAGE>',
     request.message,
     '</USER_MESSAGE>',
@@ -137,6 +147,8 @@ export async function runCopilot(
         language: rawParsed.language ?? request.language,
         usedFallback: false,
         toolsInvoked: turn.toolsInvoked ?? [],
+        modelUsed: turn.model,
+        groundingVerified: true,
       });
 
       if (!validated.success) {

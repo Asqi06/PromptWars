@@ -13,6 +13,9 @@ import {
   ChevronUp,
   Clock,
   Flame,
+  Moon,
+  Printer,
+  Share2,
   ShieldAlert,
   Sparkles,
   Thermometer,
@@ -26,6 +29,7 @@ import { AppShell } from '@/components/AppShell';
 import { useAppContext } from '@/components/AccessibilityProvider';
 import { BreathRing } from '@/components/BreathRing';
 import { ImpactReceiptCard } from '@/components/ImpactReceiptCard';
+import { InlineAiCopilotCard } from '@/components/InlineAiCopilotCard';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { usePlanData } from '@/lib/use-plan-data';
 import { speakText } from '@/lib/voice';
@@ -91,11 +95,19 @@ function getAirMeter(pm25: number, isHi: boolean) {
   };
 }
 
+function formatProviderBadge(provider: string, sourceQuality: string, offline: boolean): string {
+  if (offline) return 'Offline Saved Plan';
+  if (sourceQuality === 'estimated') return 'Estimated Baseline';
+  if (provider.toLowerCase().includes('openaq')) return 'Live Open-Meteo + OpenAQ';
+  return 'Live Open-Meteo';
+}
+
 export default function DashboardPage() {
   const { profile, room, dict, language } = useAppContext();
   const [showCigAnalogy, setShowCigAnalogy] = useState(false);
   const [showChart, setShowChart] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  const [copiedBrief, setCopiedBrief] = useState(false);
 
   // Interactive "What if I do this today?" toggles — recalculates LIVE via @saanssaathi/engine!
   const [actMaskShift, setActMaskShift] = useState(true);
@@ -158,6 +170,50 @@ export default function DashboardPage() {
         )
       : 0;
 
+  const tomorrowOutlook = useMemo(() => {
+    if (!data || data.forecast.hourly.length < 36) return null;
+    const tomorrowHours = data.forecast.hourly.slice(24, 48);
+    if (tomorrowHours.length === 0) return null;
+    const tomorrowPeak = Math.round(Math.max(...tomorrowHours.map((h) => h.pm25)));
+    const morningSlots = tomorrowHours.filter((h) => h.hourOfDay >= 7 && h.hourOfDay <= 9);
+    const morningMean =
+      morningSlots.length > 0
+        ? Math.round(morningSlots.reduce((s, h) => s + h.pm25, 0) / morningSlots.length)
+        : tomorrowPeak;
+    const cleanest = tomorrowHours.reduce((best, cur) => (cur.pm25 < best.pm25 ? cur : best));
+    const deltaPeak = tomorrowPeak - Math.round(data.plan.peakOutdoorPm25);
+    return {
+      tomorrowPeak,
+      morningMean,
+      cleanestHour: cleanest.hourOfDay,
+      cleanestPm25: Math.round(cleanest.pm25),
+      deltaPeak,
+    };
+  }, [data]);
+
+  function handleCopyWhatsAppBrief() {
+    if (!data || !meter || !primaryBaseline || !primarySimulated) return;
+    const winStart = formatHourAmPm(data.plan.bestVentilationWindow.startHour);
+    const winEnd = formatHourAmPm(data.plan.bestVentilationWindow.endHour);
+    const safeHr = formatHourAmPm(data.plan.safestOutdoorHour.hourOfDay);
+    const lines = [
+      `*SaansSaathi Family Air Brief — ${profile.cityLabel}*`,
+      `Outdoor PM2.5: ${Math.round(data.airNow.pm25)} µg/m³ (${meter.label})`,
+      `Best Window Opening: ${winStart} – ${winEnd}`,
+      `Safest Outdoor Hour: ${safeHr}`,
+      `${primaryBaseline.name}'s 24h Inhaled Dose: ${Math.round(primaryBaseline.doseUg.p50)} µg → ${Math.round(primarySimulated.doseUg.p50)} µg (-${liveSavedPct}%)`,
+      tomorrowOutlook
+        ? `Tomorrow Morning (7–9 AM) Forecast: ~${tomorrowOutlook.morningMean} µg/m³ (Cleanest: ${formatHourAmPm(tomorrowOutlook.cleanestHour)})`
+        : '',
+      `Verified by SaansSaathi Exposure Physics Engine (WHO 2021 15 µg/m³ benchmark).`,
+    ].filter(Boolean);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(lines.join('\n'));
+    }
+    setCopiedBrief(true);
+    setTimeout(() => setCopiedBrief(false), 2500);
+  }
+
   function handleListen() {
     if (!data || !meter) return;
     const winStart = formatHourAmPm(data.plan.bestVentilationWindow.startHour);
@@ -199,11 +255,11 @@ export default function DashboardPage() {
                 </span>
                 {data && (
                   <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-ink">
-                    {offlineFallback
-                      ? 'Offline Saved Plan'
-                      : data.airNow.sourceQuality === 'estimated'
-                        ? 'Estimated Baseline'
-                        : 'Live Open-Meteo'}
+                    {formatProviderBadge(
+                      data.airNow.provider,
+                      data.airNow.sourceQuality,
+                      offlineFallback,
+                    )}
                   </span>
                 )}
               </div>
@@ -221,10 +277,27 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={handleListen}
-                  className="tap-target inline-flex items-center gap-2 rounded-2xl bg-ink px-5 py-3 text-sm font-bold text-white hover:opacity-90"
+                  className="tap-target inline-flex items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-sm font-bold text-white hover:opacity-90"
                 >
                   <Volume2 className="h-5 w-5" aria-hidden="true" />
                   <span>{dict.listenSummary}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyWhatsAppBrief}
+                  className="tap-target inline-flex items-center gap-1.5 rounded-2xl border-2 border-emerald-700 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
+                >
+                  <Share2 className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>{copiedBrief ? 'Copied for WhatsApp!' : 'Share Brief'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => typeof window !== 'undefined' && window.print()}
+                  aria-label="Print or save PDF family plan"
+                  className="tap-target inline-flex items-center gap-1.5 rounded-2xl border-2 border-border bg-white px-3.5 py-3 text-sm font-bold text-ink hover:border-accent"
+                >
+                  <Printer className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span className="hidden sm:inline">PDF</span>
                 </button>
                 <button
                   type="button"
@@ -480,7 +553,62 @@ export default function DashboardPage() {
               </section>
             </div>
 
-            {/* 3. 24-HOUR AIR TIMELINE */}
+            {/* 3. INLINE GEMINI AI COPILOT WITH LIVE TOOL-CALL TRACE */}
+            <InlineAiCopilotCard />
+
+            {/* 4. 48-HOUR EVENING-BEFORE NUDGE: TODAY VS TOMORROW */}
+            {tomorrowOutlook && (
+              <section
+                aria-label="Tomorrow Evening-Before Smog Nudge"
+                className="grid gap-4 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-3"
+              >
+                <div className="space-y-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-accent">
+                    <Moon className="h-4 w-4" aria-hidden="true" />
+                    <span>Evening-Before Nudge (48h)</span>
+                  </span>
+                  <h2 className="text-lg font-extrabold text-ink">Tomorrow’s Peak PM2.5</h2>
+                  <p className="text-2xl font-extrabold text-ink">
+                    {tomorrowOutlook.tomorrowPeak}{' '}
+                    <span className="text-sm font-semibold text-muted">µg/m³</span>
+                  </p>
+                  <p className="text-xs font-semibold text-muted">
+                    {tomorrowOutlook.deltaPeak > 10
+                      ? `↑ ${tomorrowOutlook.deltaPeak} µg/m³ worse than today — prep N95 & seal windows tonight.`
+                      : tomorrowOutlook.deltaPeak < -10
+                        ? `↓ ${Math.abs(tomorrowOutlook.deltaPeak)} µg/m³ cleaner than today.`
+                        : 'Similar smog level to today — follow the afternoon dip window.'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-canvas p-4">
+                  <div className="text-xs font-bold text-muted">Tomorrow School Run (7–9 AM)</div>
+                  <div className="mt-1 text-xl font-extrabold text-ink">
+                    ~{tomorrowOutlook.morningMean} µg/m³
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    {tomorrowOutlook.morningMean > 120
+                      ? 'Pack a fitted child N95/KF94 tonight and delay outdoor play.'
+                      : tomorrowOutlook.morningMean > 60
+                        ? 'Moderate haze — sensitive kids should avoid running outdoors.'
+                        : 'Comfortable morning air for school commute.'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                  <div className="text-xs font-bold text-emerald-900">Tomorrow’s Cleanest Window</div>
+                  <div className="mt-1 text-xl font-extrabold text-accent">
+                    {formatHourAmPm(tomorrowOutlook.cleanestHour)}
+                  </div>
+                  <p className="mt-1 text-xs text-emerald-950">
+                    Forecast dips to ~{tomorrowOutlook.cleanestPm25} µg/m³ — best hour to cross-ventilate
+                    rooms and take short walks.
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {/* 5. 24-HOUR AIR TIMELINE */}
             <section
               aria-label="24-Hour Air Quality Timeline"
               className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm"

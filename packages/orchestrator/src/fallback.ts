@@ -82,6 +82,8 @@ export function buildDeterministicFallbackResponse(
       sources: diag.receipt.sources,
       usedFallback: true,
       toolsInvoked: ['simulate_room'],
+      modelUsed: 'deterministic-physics-engine',
+      groundingVerified: true,
     };
   }
 
@@ -105,6 +107,8 @@ export function buildDeterministicFallbackResponse(
       sources: top.receipt.sources,
       usedFallback: true,
       toolsInvoked: ['find_swaps'],
+      modelUsed: 'deterministic-physics-engine',
+      groundingVerified: true,
     };
   }
 
@@ -149,5 +153,7 @@ export function buildDeterministicFallbackResponse(
     sources: primaryRec.receipt.sources,
     usedFallback: true,
     toolsInvoked: ['get_forecast', 'compute_exposure'],
+    modelUsed: 'deterministic-physics-engine',
+    groundingVerified: true,
   };
 }

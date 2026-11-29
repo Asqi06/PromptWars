@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -13,14 +13,17 @@ import {
   LocateFixed,
   MapPin,
   Mic,
+  Send,
   ShieldCheck,
+  Sparkles,
   Thermometer,
   Type,
   Users,
   Volume2,
   Wind,
 } from 'lucide-react';
-import type { AirNow, Language } from '@saanssaathi/schemas';
+import type { AirForecast, AirNow, Language } from '@saanssaathi/schemas';
+import { buildSmogDayPlan } from '@saanssaathi/engine';
 import { useAppContext } from '@/components/AccessibilityProvider';
 import { ImpactReceiptCard } from '@/components/ImpactReceiptCard';
 import { VoiceCopilotDrawer } from '@/components/VoiceCopilotDrawer';
@@ -47,20 +50,28 @@ function getSimpleAirStatus(pm25: number) {
 
 export default function LandingPage() {
   const router = useRouter();
-  const { language, setLanguage, dict, largeText, setLargeText, profile, setProfile, applyPreset } =
+  const { language, setLanguage, dict, largeText, setLargeText, profile, room, setProfile, applyPreset } =
     useAppContext();
   const [liveAir, setLiveAir] = useState<AirNow | null>(null);
+  const [liveForecast, setLiveForecast] = useState<AirForecast | null>(null);
   const [loadingAir, setLoadingAir] = useState(true);
   const [locating, setLocating] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [heroQuestion, setHeroQuestion] = useState('');
+  const [drawerInitialPrompt, setDrawerInitialPrompt] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoadingAir(true);
     fetch(`/api/air?geohash=${encodeURIComponent(profile.geohash5)}&hours=24`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ airNow: AirNow }>) : null))
+      .then((r) =>
+        r.ok ? (r.json() as Promise<{ airNow: AirNow; forecast?: AirForecast }>) : null,
+      )
       .then((payload) => {
-        if (active && payload?.airNow) setLiveAir(payload.airNow);
+        if (active && payload?.airNow) {
+          setLiveAir(payload.airNow);
+          if (payload.forecast) setLiveForecast(payload.forecast);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -70,6 +81,20 @@ export default function LandingPage() {
       active = false;
     };
   }, [profile.geohash5]);
+
+  const liveReceipt = useMemo(() => {
+    if (!liveForecast) return null;
+    const plan = buildSmogDayPlan(profile, liveForecast, room);
+    return plan.recommendations[0]?.receipt ?? null;
+  }, [liveForecast, profile, room]);
+
+  function openAskWithPrompt(q: string) {
+    const trimmed = q.trim();
+    if (!trimmed) return;
+    setDrawerInitialPrompt(trimmed);
+    setVoiceOpen(true);
+    setHeroQuestion('');
+  }
 
   function selectQuickCity(city: { label: string; geohash5: string }) {
     setProfile({ ...profile, cityLabel: city.label, geohash5: city.geohash5 });
@@ -224,6 +249,42 @@ export default function LandingPage() {
                 <span>{locating ? 'Finding city…' : isHi ? 'मेरा शहर पहचानें' : 'Use My Location'}</span>
               </button>
             </div>
+
+            {/* Instant Gemini AI Ask Bar right on the Hero */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                openAskWithPrompt(
+                  heroQuestion ||
+                    `When is the safest time to open windows and walk outdoors in ${profile.cityLabel} today?`,
+                );
+              }}
+              className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface p-2 shadow-sm"
+            >
+              <Sparkles className="ml-2 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              <label htmlFor="hero-ai-ask" className="sr-only">
+                Ask SaansSaathi AI
+              </label>
+              <input
+                id="hero-ai-ask"
+                type="text"
+                value={heroQuestion}
+                onChange={(e) => setHeroQuestion(e.target.value)}
+                placeholder={
+                  isHi
+                    ? `${profile.cityLabel} में खिड़की कब खोलें? AI से पूछें…`
+                    : `Ask Gemini AI about ${profile.cityLabel} air, school walk, or purifier…`
+                }
+                className="tap-target min-w-[180px] flex-1 bg-transparent px-2 text-sm text-ink focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Ask AI</span>
+              </button>
+            </form>
           </div>
 
           {/* LIVE REAL AIR CARD (Not a Mock!) */}
@@ -320,7 +381,11 @@ export default function LandingPage() {
                     </span>
                   )}
                   <span className="text-accent">
-                    {liveAir.sourceQuality === 'estimated' ? 'Estimated baseline' : 'Live Open-Meteo'}
+                    {liveAir.sourceQuality === 'estimated'
+                      ? 'Estimated baseline'
+                      : liveAir.provider.toLowerCase().includes('openaq')
+                        ? 'Live Open-Meteo + OpenAQ'
+                        : 'Live Open-Meteo'}
                   </span>
                 </div>
 
@@ -366,31 +431,35 @@ export default function LandingPage() {
           <div className="space-y-3 lg:col-span-7">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
               <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-              <span>Interactive Preview — Click to Expand Receipt</span>
+              <span>
+                Live Impact Receipt for {profile.cityLabel} — Computed in Browser via Physics Engine
+              </span>
             </div>
             <ImpactReceiptCard
               defaultOpen={true}
-              receipt={{
-                id: 'landing-preview',
-                whatChanged:
-                  'Wear a fitted N95 for the 8:00 AM school walk & open windows only 1:00–3:00 PM',
-                impactHeadline:
-                  "Aryan's modelled daily PM2.5 dose drops ~31% (honest range 22–38%)",
-                deltaPercent: { p10: 22, p50: 31, p90: 38 },
-                deltaDoseUg: { p10: 44, p50: 62, p90: 78 },
-                assumptions: [
-                  'EPA Exposure Factors Handbook child moderate breathing rate (1.15 m³/h)',
-                  'Fitted N95 filtration efficiency 88–97% (NIOSH / Shakya et al.)',
-                  'Single-zone indoor mass-balance model with 200-sample Monte-Carlo',
-                ],
-                confidence: 'High',
-                sources: [
-                  { label: 'WHO AQG 2021', url: 'https://www.who.int/publications/i/item/9789240034228' },
-                  { label: 'US EPA Exposure Factors', url: 'https://www.epa.gov/expobox/about-exposure-factors-handbook' },
-                ],
-                disclaimer:
-                  'Modelled PM2.5 exposure relative to WHO 2021 guidelines — not medical advice or a clinical diagnosis.',
-              }}
+              receipt={
+                liveReceipt ?? {
+                  id: 'landing-preview',
+                  whatChanged:
+                    'Wear a fitted N95 for the 8:00 AM school walk & open windows only during the afternoon dip',
+                  impactHeadline:
+                    "Aryan's modelled daily PM2.5 dose drops ~31% (honest range 22–38%)",
+                  deltaPercent: { p10: 22, p50: 31, p90: 38 },
+                  deltaDoseUg: { p10: 44, p50: 62, p90: 78 },
+                  assumptions: [
+                    'EPA Exposure Factors Handbook child moderate breathing rate (1.15 m³/h)',
+                    'Fitted N95 filtration efficiency 88–97% (NIOSH / Shakya et al.)',
+                    'Single-zone indoor mass-balance model with 200-sample Monte-Carlo',
+                  ],
+                  confidence: 'High',
+                  sources: [
+                    { label: 'WHO AQG 2021', url: 'https://www.who.int/publications/i/item/9789240034228' },
+                    { label: 'US EPA Exposure Factors', url: 'https://www.epa.gov/expobox/about-exposure-factors-handbook' },
+                  ],
+                  disclaimer:
+                    'Modelled PM2.5 exposure relative to WHO 2021 guidelines — not medical advice or a clinical diagnosis.',
+                }
+              }
             />
           </div>
         </section>
@@ -488,7 +557,14 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      <VoiceCopilotDrawer open={voiceOpen} onClose={() => setVoiceOpen(false)} />
+      <VoiceCopilotDrawer
+        open={voiceOpen}
+        onClose={() => {
+          setVoiceOpen(false);
+          setDrawerInitialPrompt(null);
+        }}
+        initialPrompt={drawerInitialPrompt}
+      />
     </div>
   );
 }

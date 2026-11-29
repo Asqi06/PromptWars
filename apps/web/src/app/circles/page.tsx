@@ -285,7 +285,7 @@ export default function CirclesPage() {
             </div>
           </>
         ) : schoolDecision ? (
-          <SchoolDecisionPanel decision={schoolDecision} />
+          <SchoolDecisionPanel decision={schoolDecision} profile={profile} room={room} />
         ) : (
           <div className="h-56 animate-pulse rounded-2xl border border-border bg-surface" />
         )}

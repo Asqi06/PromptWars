@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Lock, ShieldCheck, Users } from 'lucide-react';
+import { Copy, Lock, Share2, ShieldCheck, Users } from 'lucide-react';
 import type { CircleStats } from '@saanssaathi/schemas';
 
 export function CircleCard({
@@ -12,6 +12,7 @@ export function CircleCard({
   onContribute?: (circleId: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [copiedReport, setCopiedReport] = useState(false);
 
   function copyInvite() {
     if (!circle.inviteCode || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -20,6 +21,23 @@ export function CircleCard({
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  function copyRwaReport() {
+    if (!circle.aggregates || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const text = [
+      `*${circle.name} — SaansSaathi Community Clean-Air Bulletin*`,
+      `Participating Families: ${circle.memberCount} (100% anonymous, k-anonymity protected)`,
+      `Combined PM2.5 Avoided: ${circle.aggregates.totalPm25GramsAvoided} g`,
+      `Combined CO2e Avoided: ${(circle.aggregates.totalCo2eGramsAvoided / 1000).toFixed(1)} kg`,
+      `Avg Children's Lung Dose Saved: ${circle.aggregates.childrenDoseSavedPercentAvg}%`,
+      circle.inviteCode ? `Join our circle with code: ${circle.inviteCode}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    void navigator.clipboard.writeText(text);
+    setCopiedReport(true);
+    setTimeout(() => setCopiedReport(false), 2200);
   }
 
   return (
@@ -90,18 +108,30 @@ export function CircleCard({
       )}
 
       {onContribute && (
-        <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <span className="inline-flex items-center gap-1 text-[11px] text-muted">
             <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             Opt-in anonymous ID only
           </span>
-          <button
-            type="button"
-            onClick={() => onContribute(circle.circleId)}
-            className="tap-target rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A4E45]"
-          >
-            Log My Anonymous Impact
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!circle.suppressed && circle.aggregates && (
+              <button
+                type="button"
+                onClick={copyRwaReport}
+                className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-100"
+              >
+                <Share2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <span>{copiedReport ? 'WhatsApp Copied!' : 'WhatsApp Bulletin'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onContribute(circle.circleId)}
+              className="tap-target rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A4E45]"
+            >
+              Log My Anonymous Impact
+            </button>
+          </div>
         </div>
       )}
     </article>

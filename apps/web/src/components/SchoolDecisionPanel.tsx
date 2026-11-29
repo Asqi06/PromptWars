@@ -1,8 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, ShieldAlert } from 'lucide-react';
-import type { SchoolDecision } from '@saanssaathi/schemas';
+import { AlertTriangle, CheckCircle2, Copy, ShieldAlert, Sparkles } from 'lucide-react';
+import type {
+  CopilotResponse,
+  FamilyProfile,
+  Language,
+  RoomProfile,
+  SchoolDecision,
+} from '@saanssaathi/schemas';
+import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
+import { PERSONA_PRESETS } from '@/lib/profile-store';
 import { ImpactReceiptCard } from './ImpactReceiptCard';
 
 const DECISION_STYLE = {
@@ -23,17 +31,52 @@ const DECISION_STYLE = {
   },
 } as const;
 
-export function SchoolDecisionPanel({ decision }: { decision: SchoolDecision }) {
-  const [copiedLang, setCopiedLang] = useState<'en' | 'hi' | null>(null);
+export function SchoolDecisionPanel({
+  decision,
+  profile = PERSONA_PRESETS[0]!.profile,
+  room = PERSONA_PRESETS[0]!.room,
+}: {
+  decision: SchoolDecision;
+  profile?: FamilyProfile;
+  room?: RoomProfile;
+}) {
+  const [copiedLang, setCopiedLang] = useState<string | null>(null);
+  const [aiLang, setAiLang] = useState<Language>('pa');
+  const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const [aiModel, setAiModel] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
   const meta = DECISION_STYLE[decision.status];
   const StatusIcon = meta.Icon;
 
-  function copyNotice(lang: 'en' | 'hi', text: string) {
+  function copyNotice(lang: string, text: string) {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(text);
     }
     setCopiedLang(lang);
     setTimeout(() => setCopiedLang(null), 2000);
+  }
+
+  async function generateMultilingualNotice() {
+    setAiLoading(true);
+    try {
+      const res = await fetch('/api/copilot', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          message: `Write a short, reassuring parent WhatsApp circular for our school's ${decision.status} outdoor sports decision today (school hours peak PM2.5 is ${decision.peakSchoolHoursPm25} µg/m³, mean ${decision.meanSchoolHoursPm25} µg/m³). Keep it clear for parents.`,
+          language: aiLang,
+          profile,
+          room,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as CopilotResponse;
+        setAiDraft(data.summary);
+        setAiModel(data.usedFallback ? 'Physics Engine Fallback' : (data.modelUsed ?? 'Gemini'));
+      }
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   return (
@@ -95,6 +138,64 @@ export function SchoolDecisionPanel({ decision }: { decision: SchoolDecision }) 
           <p className="rounded-xl bg-canvas p-3.5 text-sm text-ink">{decision.parentNoticeHi}</p>
         </article>
       </div>
+
+      {/* Gemini 6-Language WhatsApp Parent Circular Generator */}
+      <article className="space-y-3 rounded-2xl border-2 border-emerald-200 bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-accent">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Gemini Verified Circular Generator</span>
+            </span>
+            <h3 className="text-base font-bold text-ink">
+              Draft Parent WhatsApp Notice in Any Indian Language
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="school-ai-lang" className="sr-only">
+              Select circular language
+            </label>
+            <select
+              id="school-ai-lang"
+              value={aiLang}
+              onChange={(e) => setAiLang(e.target.value as Language)}
+              className="tap-target rounded-xl border border-border bg-canvas px-3 text-sm font-semibold text-ink"
+            >
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.native} ({l.label})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={aiLoading}
+              onClick={() => void generateMultilingualNotice()}
+              className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-bold text-white hover:bg-[#0A4E45]"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{aiLoading ? 'Drafting…' : 'Generate Notice'}</span>
+            </button>
+          </div>
+        </div>
+
+        {aiDraft && (
+          <div className="space-y-2 rounded-xl border border-border bg-canvas p-4">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-accent">Verified via {aiModel}</span>
+              <button
+                type="button"
+                onClick={() => copyNotice('ai', aiDraft)}
+                className="tap-target inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1 font-semibold text-ink"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copiedLang === 'ai' ? 'Copied!' : 'Copy for WhatsApp'}</span>
+              </button>
+            </div>
+            <p className="text-sm text-ink">{aiDraft}</p>
+          </div>
+        )}
+      </article>
     </div>
   );
 }

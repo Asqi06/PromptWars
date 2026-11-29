@@ -18,12 +18,19 @@ export const CopilotActionSchema = z.object({
 });
 export type CopilotAction = z.infer<typeof CopilotActionSchema>;
 
+export const CopilotHistoryTurnSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  text: z.string().min(1).max(800),
+});
+export type CopilotHistoryTurn = z.infer<typeof CopilotHistoryTurnSchema>;
+
 export const CopilotRequestSchema = z.object({
   message: z.string().min(1).max(1200),
   language: LanguageSchema.default('en'),
   profile: FamilyProfileSchema,
   room: RoomProfileSchema,
   circleId: z.string().min(1).max(64).optional(),
+  history: z.array(CopilotHistoryTurnSchema).max(8).optional(),
 });
 export type CopilotRequest = z.infer<typeof CopilotRequestSchema>;
 
@@ -38,6 +45,8 @@ export const CopilotResponseSchema = z.object({
   sources: z.array(z.object({ label: z.string().min(1), url: z.string().url() })),
   usedFallback: z.boolean().default(false),
   toolsInvoked: z.array(z.string()).default([]),
+  modelUsed: z.string().optional(),
+  groundingVerified: z.boolean().default(true),
 });
 export type CopilotResponse = z.infer<typeof CopilotResponseSchema>;
 

@@ -4,6 +4,7 @@ import { POST as postPlan } from '../plan/route.js';
 import { POST as postCopilot } from '../copilot/route.js';
 import { GET as getCircles, POST as postCircles } from '../circles/route.js';
 import { POST as postSchool } from '../school/route.js';
+import { GET as getHealth } from '../health/route.js';
 import { checkRateLimit } from '@/lib/rate-limit.js';
 import { resetServerRuntime } from '@/lib/server-runtime.js';
 
@@ -191,6 +192,38 @@ describe('Next.js API Route Handlers — Integration Tests', () => {
     expect(['GO', 'MODIFY', 'NO_GO']).toContain(body.status);
     expect(body.parentNoticeEn.length).toBeGreaterThan(20);
     expect(body.parentNoticeHi.length).toBeGreaterThan(20);
+  });
+
+  it('GET /api/health returns provider readiness and deterministic physics status', async () => {
+    const res = await getHealth();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.status).toBe('ok');
+    expect(body.providers.openMeteo).toBe('enabled_free');
+    expect(body.engine.deterministicPhysics).toBe(true);
+  });
+
+  it('POST /api/copilot accepts multi-turn history and returns grounding metadata', async () => {
+    const req = new NextRequest('http://localhost/api/copilot', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        message: 'What about our room purifier?',
+        language: 'en',
+        profile: validProfile,
+        room: validRoom,
+        history: [
+          { role: 'user', text: 'When should Aryan walk to school?' },
+          { role: 'assistant', text: 'Afternoon 2 PM is safest.' },
+        ],
+      }),
+    });
+    const res = await postCopilot(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.groundingVerified).toBe(true);
+    expect(body.toolsInvoked).toContain('simulate_room');
+    expect(body.modelUsed).toBeTruthy();
   });
 
   it('rate limiter enforces sliding-window threshold and returns allowed=false after limit', () => {
