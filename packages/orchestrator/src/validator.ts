@@ -4,8 +4,8 @@ import type { CopilotResponse } from '@saanssaathi/schemas';
  * Standard domain constants allowed without needing to appear verbatim in every tool JSON payload.
  */
 const ALLOWED_DOMAIN_CONSTANTS = new Set<number>([
-  0, 1, 2, 2.5, 3, 4, 4.8, 5, 6, 7, 8, 9, 10, 12, 15, 20, 22, 24, 30, 48, 60, 95, 94, 100, 108,
-  112, 150, 250, 2021,
+  0, 1, 2, 2.5, 3, 4, 4.8, 5, 6, 7, 8, 9, 10, 12, 15, 20, 22, 24, 30, 48, 60, 95, 94, 100, 108, 112,
+  150, 250, 2021,
 ]);
 
 /**

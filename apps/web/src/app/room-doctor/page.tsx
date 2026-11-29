@@ -22,8 +22,7 @@ export default function RoomDoctorPage() {
     return evaluateSwaps(profile, forecast, room);
   }, [forecast, profile, room]);
 
-  const filteredSwaps =
-    category === 'all' ? swaps : swaps.filter((s) => s.category === category);
+  const filteredSwaps = category === 'all' ? swaps : swaps.filter((s) => s.category === category);
 
   return (
     <AppShell>
@@ -41,7 +40,11 @@ export default function RoomDoctorPage() {
           </div>
 
           {/* 2 Big Friendly Segmented Switch Buttons */}
-          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Home and Habits sections">
+          <div
+            className="grid grid-cols-2 gap-2"
+            role="tablist"
+            aria-label="Home and Habits sections"
+          >
             <button
               type="button"
               role="tab"

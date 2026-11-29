@@ -84,11 +84,7 @@ export function computeSingleMemberDayDose(
     const outC = outdoor24[h] ?? outdoor24[0] ?? 0;
     const inC = indoor24[h] ?? indoor24[0] ?? 0;
     const concentration =
-      ctx.environment === 'outdoor'
-        ? outC
-        : ctx.environment === 'commute'
-          ? outC * 1.15
-          : inC;
+      ctx.environment === 'outdoor' ? outC : ctx.environment === 'commute' ? outC * 1.15 : inC;
     total += computeSegmentDose({
       pm25: concentration,
       ageGroup: member.ageGroup,
@@ -145,7 +141,12 @@ export function computeExposureWithUncertainty(
 
     const etaMap: Record<MaskType, number> = {
       none: 0,
-      cloth: sampleTriangular(rng, getMaskEta('cloth').min, getMaskEta('cloth').mode, getMaskEta('cloth').max),
+      cloth: sampleTriangular(
+        rng,
+        getMaskEta('cloth').min,
+        getMaskEta('cloth').mode,
+        getMaskEta('cloth').max,
+      ),
       surgical: sampleTriangular(
         rng,
         getMaskEta('surgical').min,
@@ -185,7 +186,9 @@ export function computeExposureWithUncertainty(
       p50: Number(((doseUg.p50 / safeBudget) * 100).toFixed(1)),
       p90: Number(((doseUg.p90 / safeBudget) * 100).toFixed(1)),
     };
-    const eqPm25 = Number((doseUg.p50 / Math.max(1, entry.budget.dailyBaselineVolumeM3)).toFixed(1));
+    const eqPm25 = Number(
+      (doseUg.p50 / Math.max(1, entry.budget.dailyBaselineVolumeM3)).toFixed(1),
+    );
     const result: MemberExposureResult = {
       memberId: entry.member.id,
       name: entry.member.name,

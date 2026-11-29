@@ -231,4 +231,44 @@ describe('@saanssaathi/orchestrator', () => {
       'get_circle_stats',
     ]);
   });
+
+  it('forwards multi-turn history to Gemini and tags verified modelUsed + groundingVerified', async () => {
+    const receivedPrompts: string[] = [];
+    const llmMock: LlmProvider = {
+      generateStructuredWithTools: vi.fn(async (input) => {
+        receivedPrompts.push(input.userPrompt);
+        return {
+          rawJson: JSON.stringify({
+            mode: 'normal',
+            language: 'en',
+            summary: 'At 340 ug/m3 outdoor PM2.5, keep windows closed until afternoon.',
+            actions: [{ title: 'Close windows', detail: 'Wait for afternoon dip' }],
+            impact_receipt: null,
+            emergency_alert: null,
+            confidence: 'High',
+            sources: [{ label: 'WHO', url: 'https://www.who.int/' }],
+          }),
+          toolOutputs: [{ pm25: 340 }],
+          toolsInvoked: ['get_air_now'],
+          model: 'gemini-4-hydrogen',
+        };
+      }),
+    };
+
+    const res = await runCopilot(
+      {
+        ...baseRequest,
+        history: [
+          { role: 'user', text: 'What is Delhi PM2.5 right now?' },
+          { role: 'assistant', text: 'It is around 340 ug/m3.' },
+        ],
+      },
+      { airProvider: mockAirProvider, llmProvider: llmMock },
+    );
+    expect(receivedPrompts[0]).toContain('<CONVERSATION_HISTORY>');
+    expect(res.usedFallback).toBe(false);
+    expect(res.modelUsed).toBe('gemini-4-hydrogen');
+    expect(res.groundingVerified).toBe(true);
+    expect(res.toolsInvoked).toEqual(['get_air_now']);
+  });
 });

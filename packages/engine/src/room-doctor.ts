@@ -51,7 +51,12 @@ export function diagnoseRoom(room: RoomProfile, forecast: AirForecast): RoomDiag
   };
 
   const upgradedSim = simulateIndoorMassBalance(
-    { ...room, cadrM3h: Math.max(room.cadrM3h, recommendedCadrM3h), hasExhaustFan: true, usesIncenseOrCoil: false },
+    {
+      ...room,
+      cadrM3h: Math.max(room.cadrM3h, recommendedCadrM3h),
+      hasExhaustFan: true,
+      usesIncenseOrCoil: false,
+    },
     outdoor24,
   );
 
@@ -84,18 +89,24 @@ export function diagnoseRoom(room: RoomProfile, forecast: AirForecast): RoomDiag
   const maskGuide = [
     {
       audience: 'Adults & Teens',
-      recommendation: 'NIOSH N95 / FFP2 / BIS-certified KN95 (non-valved preferred for community protection)',
-      fitTip: 'Pinch the nose bridge wire firmly and check that air does not leak around glasses or cheeks.',
+      recommendation:
+        'NIOSH N95 / FFP2 / BIS-certified KN95 (non-valved preferred for community protection)',
+      fitTip:
+        'Pinch the nose bridge wire firmly and check that air does not leak around glasses or cheeks.',
     },
     {
       audience: 'Children (ages 3–12)',
-      recommendation: 'Child-sized KF94 or small N95/FFP2 respirator — avoid adult masks that gap at the chin.',
-      fitTip: 'Do not mask children under 2 years old; reduce outdoor time and use filtered indoor air instead.',
+      recommendation:
+        'Child-sized KF94 or small N95/FFP2 respirator — avoid adult masks that gap at the chin.',
+      fitTip:
+        'Do not mask children under 2 years old; reduce outdoor time and use filtered indoor air instead.',
     },
     {
       audience: 'Elders with COPD / Asthma',
-      recommendation: 'Low-breathing-resistance FFP2/KF94 for short essential trips; prioritise staying in purified rooms.',
-      fitTip: 'If a mask causes breathlessness or dizziness, move indoors immediately and consult your doctor.',
+      recommendation:
+        'Low-breathing-resistance FFP2/KF94 for short essential trips; prioritise staying in purified rooms.',
+      fitTip:
+        'If a mask causes breathlessness or dizziness, move indoors immediately and consult your doctor.',
     },
   ];
 

@@ -68,12 +68,19 @@ export function simulateIndoorMassBalance(
   const rawP = overrides?.penetrationP;
   const P = Math.max(
     0.1,
-    Math.min(1, rawP !== undefined && Number.isFinite(rawP) ? rawP : defaults.penetrationFactorP[room.leakiness]),
+    Math.min(
+      1,
+      rawP !== undefined && Number.isFinite(rawP)
+        ? rawP
+        : defaults.penetrationFactorP[room.leakiness],
+    ),
   );
   const rawAch = overrides?.baseAch;
   const baseAch = Math.max(
     0,
-    rawAch !== undefined && Number.isFinite(rawAch) ? rawAch : defaults.leakinessAch[room.leakiness],
+    rawAch !== undefined && Number.isFinite(rawAch)
+      ? rawAch
+      : defaults.leakinessAch[room.leakiness],
   );
   const rawK = overrides?.depositionK;
   const k = Math.max(

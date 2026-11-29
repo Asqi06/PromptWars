@@ -1,14 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  CheckCircle2,
-  Cpu,
-  Send,
-  ShieldAlert,
-  Sparkles,
-  Volume2,
-} from 'lucide-react';
+import { CheckCircle2, Cpu, Send, ShieldAlert, Sparkles, Volume2 } from 'lucide-react';
 import type { CopilotResponse } from '@saanssaathi/schemas';
 import { useAppContext } from './AccessibilityProvider';
 import { ImpactReceiptCard } from './ImpactReceiptCard';
@@ -157,15 +150,24 @@ export function InlineAiCopilotCard() {
       </form>
 
       {errorMsg && (
-        <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm font-medium text-amber-950">
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm font-medium text-amber-950"
+        >
           {errorMsg}
         </div>
       )}
 
       {response && (
-        <div className="space-y-3 rounded-2xl border border-border bg-canvas p-4" aria-live="polite">
+        <div
+          className="space-y-3 rounded-2xl border border-border bg-canvas p-4"
+          aria-live="polite"
+        >
           {response.emergency_alert && (
-            <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 p-3 text-sm text-red-950">
+            <div
+              role="alert"
+              className="rounded-xl border-2 border-red-500 bg-red-50 p-3 text-sm text-red-950"
+            >
               <p className="flex items-center gap-2 font-bold">
                 <ShieldAlert className="h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
                 {response.emergency_alert.headline}

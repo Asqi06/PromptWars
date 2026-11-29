@@ -1,8 +1,4 @@
-import type {
-  CircleContribution,
-  CircleStats,
-  MohallaCircle,
-} from '@saanssaathi/schemas';
+import type { CircleContribution, CircleStats, MohallaCircle } from '@saanssaathi/schemas';
 
 export interface CircleStore {
   createCircle(input: {

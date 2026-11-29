@@ -13,16 +13,21 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "pnpm --filter @saanssaathi/web test:e2e",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
+    "lint": "eslint packages apps/web/src evals",
     "eval": "tsx evals/run-evals.ts",
+    "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@vitest/coverage-v8": "^3.1.4",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^3.23.2",
     "prettier": "^3.5.3",
     "tsx": "^4.19.3",
     "typescript": "^5.8.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^3.1.4",
     "zod": "^3.24.2"
   }

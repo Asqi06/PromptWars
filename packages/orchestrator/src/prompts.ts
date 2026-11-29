@@ -14,6 +14,9 @@ Return strictly valid JSON matching the required response schema.`;
 
 export const ROOM_VISION_PROMPT_V1 = `Inspect the uploaded room or kitchen photo ONLY for indoor air-quality factors (cookingFuel: induction|lpg|biomass|null, hasExhaustFan: boolean|null, purifierPresent: boolean, usesIncenseOrCoil: boolean, leakiness: tight|average|leaky, notes: string[]). Do not identify people. Return strict JSON only.`;
 
-export function getFewShotForLanguage(language: Language): { user: string; assistantSummary: string } {
+export function getFewShotForLanguage(language: Language): {
+  user: string;
+  assistantSummary: string;
+} {
   return fewShotsJson.examples[language] ?? fewShotsJson.examples.en;
 }

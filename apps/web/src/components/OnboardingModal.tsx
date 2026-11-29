@@ -46,7 +46,9 @@ export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () 
 
   function handleUseMyLocation() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setLocationMsg('Location permission is not supported in this browser — search your city below.');
+      setLocationMsg(
+        'Location permission is not supported in this browser — search your city below.',
+      );
       return;
     }
     setLocating(true);
@@ -183,17 +185,25 @@ export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () 
               className="tap-target flex w-full items-center justify-center gap-2 rounded-xl border-2 border-accent bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
             >
               <LocateFixed className="h-5 w-5 text-accent" aria-hidden="true" />
-              <span>{locating ? 'Detecting your city…' : 'Use My Current Location (Free, Privacy-Safe)'}</span>
+              <span>
+                {locating ? 'Detecting your city…' : 'Use My Current Location (Free, Privacy-Safe)'}
+              </span>
             </button>
 
             {locationMsg && (
-              <p role="status" className="rounded-xl bg-canvas px-3.5 py-2 text-xs font-semibold text-accent">
+              <p
+                role="status"
+                className="rounded-xl bg-canvas px-3.5 py-2 text-xs font-semibold text-accent"
+              >
                 {locationMsg}
               </p>
             )}
 
             <form onSubmit={handleSearchCity} className="space-y-2">
-              <label htmlFor="city-search" className="flex items-center gap-2 text-sm font-bold text-ink">
+              <label
+                htmlFor="city-search"
+                className="flex items-center gap-2 text-sm font-bold text-ink"
+              >
                 <MapPin className="h-4 w-4 text-accent" aria-hidden="true" />
                 Or search any Indian city / town
               </label>

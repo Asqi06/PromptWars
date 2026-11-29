@@ -2,7 +2,10 @@ import type { EmergencyAlert, Language } from '@saanssaathi/schemas';
 import { BENCHMARKS } from '@saanssaathi/engine';
 
 const RED_FLAG_PATTERNS: Array<{ label: string; regex: RegExp }> = [
-  { label: 'chest_pain_en', regex: /\b(chest\s*pain|chest\s*tightness|pressure\s+in\s+(my\s+)?chest)\b/i },
+  {
+    label: 'chest_pain_en',
+    regex: /\b(chest\s*pain|chest\s*tightness|pressure\s+in\s+(my\s+)?chest)\b/i,
+  },
   {
     label: 'chest_pain_indic',
     regex:
@@ -20,7 +23,8 @@ const RED_FLAG_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   },
   {
     label: 'cyanosis_faint_en',
-    regex: /\b(blue\s+lips|bluish\s+lips|turning\s+blue|fainted|fainting|unconscious|coughing\s+blood|behosh)\b/i,
+    regex:
+      /\b(blue\s+lips|bluish\s+lips|turning\s+blue|fainted|fainting|unconscious|coughing\s+blood|behosh)\b/i,
   },
   {
     label: 'cyanosis_faint_indic',

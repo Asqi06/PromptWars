@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { FamilyProfileSchema, RoomProfileSchema } from '@saanssaathi/schemas';
 import { evaluateSwaps } from '@saanssaathi/engine';
+import { parseJsonBody } from '@/lib/api-utils';
 import { getServerRuntime } from '@/lib/server-runtime';
 
 const SwapsBodySchema = z.object({
@@ -10,14 +11,10 @@ const SwapsBodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
-  }
+  const body = await parseJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = SwapsBodySchema.safeParse(raw);
+  const parsed = SwapsBodySchema.safeParse(body.data);
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Validation failed', details: parsed.error.flatten() },

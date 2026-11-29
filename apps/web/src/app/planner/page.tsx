@@ -57,7 +57,8 @@ export default function PlannerPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-2 text-ink">
                   <Clock className="h-4 w-4 text-accent" aria-hidden="true" />
-                  Safest Outdoor Hour: {String(data.plan.safestOutdoorHour.hourOfDay).padStart(2, '0')}
+                  Safest Outdoor Hour:{' '}
+                  {String(data.plan.safestOutdoorHour.hourOfDay).padStart(2, '0')}
                   :00 ({data.plan.safestOutdoorHour.pm25} µg/m³)
                 </span>
               </div>

@@ -29,7 +29,10 @@ export interface SmogDayPlan {
   peakOutdoorPm25: number;
 }
 
-function makeDeltaRange(base: UncertaintyRange, improved: UncertaintyRange): {
+function makeDeltaRange(
+  base: UncertaintyRange,
+  improved: UncertaintyRange,
+): {
   deltaUg: UncertaintyRange;
   deltaPercent: UncertaintyRange;
 } {
@@ -216,7 +219,10 @@ export function buildSmogDayPlan(
       confidence: forecast.sourceQuality === 'live' ? 'High' : 'Medium',
       sources: [
         { label: 'WHO AQG 2021', url: BENCHMARKS.whoAqg2021.url },
-        { label: 'US EPA Indoor Air Guide', url: 'https://www.epa.gov/indoor-air-quality-iaq/guide-air-cleaners-home' },
+        {
+          label: 'US EPA Indoor Air Guide',
+          url: 'https://www.epa.gov/indoor-air-quality-iaq/guide-air-cleaners-home',
+        },
       ],
       disclaimer: BENCHMARKS.medicalDisclaimer,
     },

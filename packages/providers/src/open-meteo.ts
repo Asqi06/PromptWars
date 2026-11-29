@@ -76,18 +76,28 @@ export function createOpenMeteoProvider(fetchImpl: typeof fetch = fetch): AirPro
       throw new Error('Open-Meteo returned empty hourly timeline');
     }
 
-    const hourly: HourlyAirPoint[] = times.slice(0, clampedHours).map((ts, idx) => ({
-      timestamp: ts,
-      hourOfDay: extractHourOfDay(ts, idx),
-      pm25: Math.max(0, Number(pm25Arr[idx] ?? 0)),
-      pm10: pm10Arr[idx] != null ? Math.max(0, Number(pm10Arr[idx])) : undefined,
-      no2: no2Arr[idx] != null ? Math.max(0, Number(no2Arr[idx])) : undefined,
-      o3: o3Arr[idx] != null ? Math.max(0, Number(o3Arr[idx])) : undefined,
-      windSpeedKmh: Math.max(0, Number(windArr[idx] ?? 5)),
-      boundaryLayerHeightM: Math.max(20, Math.min(6000, Number(blhArr[idx] ?? 450))),
-      temperatureC: tempArr[idx] != null ? Number(tempArr[idx]) : undefined,
-      humidityPct: humArr[idx] != null ? Math.max(0, Math.min(100, Number(humArr[idx]))) : undefined,
-    }));
+    const hourly: HourlyAirPoint[] = times.slice(0, clampedHours).map((ts, idx) => {
+      const pm10Val = pm10Arr[idx];
+      const no2Val = no2Arr[idx];
+      const o3Val = o3Arr[idx];
+      const tempVal = tempArr[idx];
+      const humVal = humArr[idx];
+      return {
+        timestamp: ts,
+        hourOfDay: extractHourOfDay(ts, idx),
+        pm25: Math.max(0, Number(pm25Arr[idx] ?? 0)),
+        pm10: pm10Val !== null && pm10Val !== undefined ? Math.max(0, Number(pm10Val)) : undefined,
+        no2: no2Val !== null && no2Val !== undefined ? Math.max(0, Number(no2Val)) : undefined,
+        o3: o3Val !== null && o3Val !== undefined ? Math.max(0, Number(o3Val)) : undefined,
+        windSpeedKmh: Math.max(0, Number(windArr[idx] ?? 5)),
+        boundaryLayerHeightM: Math.max(20, Math.min(6000, Number(blhArr[idx] ?? 450))),
+        temperatureC: tempVal !== null && tempVal !== undefined ? Number(tempVal) : undefined,
+        humidityPct:
+          humVal !== null && humVal !== undefined
+            ? Math.max(0, Math.min(100, Number(humVal)))
+            : undefined,
+      };
+    });
 
     return AirForecastSchema.parse({
       geohash5,

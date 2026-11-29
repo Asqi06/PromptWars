@@ -1,0 +1,9 @@
+node_modules/
+.next/
+dist/
+coverage/
+pnpm-lock.yaml
+demo/
+playwright-report/
+test-results/
+evals/SCORECARD.md

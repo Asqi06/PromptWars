@@ -14,7 +14,6 @@ export default function SchoolPage() {
 
   useEffect(() => {
     let active = true;
-    setErrorMsg(null);
     fetch('/api/school', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -28,7 +27,10 @@ export default function SchoolPage() {
         return body;
       })
       .then((d) => {
-        if (active) setDecision(d);
+        if (active) {
+          setErrorMsg(null);
+          setDecision(d);
+        }
       })
       .catch((err: unknown) => {
         if (active) {
@@ -50,8 +52,8 @@ export default function SchoolPage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             Clear <strong>GO / MODIFY / NO-GO</strong> decision for outdoor sports, PT, and morning
-            assembly in <strong>{profile.cityLabel}</strong> ({profile.geohash5}), with ready-to-send
-            English &amp; Hindi parent circulars.
+            assembly in <strong>{profile.cityLabel}</strong> ({profile.geohash5}), with
+            ready-to-send English &amp; Hindi parent circulars.
           </p>
         </header>
 

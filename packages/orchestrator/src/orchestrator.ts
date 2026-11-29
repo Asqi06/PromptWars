@@ -18,10 +18,7 @@ export interface OrchestratorDeps {
   circleReader?: CircleReader;
 }
 
-function buildDelimitedUserPrompt(
-  request: CopilotRequest,
-  correctionHint?: string,
-): string {
+function buildDelimitedUserPrompt(request: CopilotRequest, correctionHint?: string): string {
   const fewShot = getFewShotForLanguage(request.language);
   const safeMembers = request.profile.members.map((m) => ({
     name: m.name,
@@ -138,7 +135,8 @@ export async function runCopilot(
       try {
         rawParsed = JSON.parse(turn.rawJson) as Record<string, unknown>;
       } catch {
-        correctionHint = 'Previous response was not valid JSON. Return strictly valid JSON matching the schema.';
+        correctionHint =
+          'Previous response was not valid JSON. Return strictly valid JSON matching the schema.';
         continue;
       }
 
@@ -167,7 +165,9 @@ export async function runCopilot(
       }
 
       correctionHint = `Your previous answer contained ungrounded numbers [${numCheck.ungroundedNumbers.join(', ')}] not found in tool outputs. Use ONLY exact numbers returned by tools.`;
-    } catch {
+    } catch (err: unknown) {
+      const errorType = err instanceof Error ? err.name : 'UnknownError';
+      console.warn(`[SaansSaathi] Gemini turn fallback triggered (${errorType}).`);
       break;
     }
   }

@@ -135,7 +135,8 @@ export function createMemoryFileCircleStore(opts?: {
   filePath?: string;
   seedDemoCircles?: boolean;
 }): CircleStore {
-  let state: Record<string, StoredCircleRecord> = opts?.seedDemoCircles === false ? {} : buildDemoSeed();
+  let state: Record<string, StoredCircleRecord> =
+    opts?.seedDemoCircles === false ? {} : buildDemoSeed();
 
   if (opts?.filePath) {
     try {

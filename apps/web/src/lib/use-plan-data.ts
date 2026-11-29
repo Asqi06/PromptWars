@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { AirForecast, AirNow, FamilyProfile, FireHotspot, RoomProfile } from '@saanssaathi/schemas';
+import type {
+  AirForecast,
+  AirNow,
+  FamilyProfile,
+  FireHotspot,
+  RoomProfile,
+} from '@saanssaathi/schemas';
 import type { ExposureSummary, SmogDayPlan } from '@saanssaathi/engine';
 import { loadLastPlanSnapshot, saveLastPlanSnapshot } from './profile-store';
 
@@ -19,12 +25,14 @@ export function usePlanData(
   includeCigaretteAnalogy = false,
 ) {
   const [data, setData] = useState<PlanBundle | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [offlineFallback, setOfflineFallback] = useState(false);
+
+  const requestKey = `${profile.geohash5}:${profile.members.length}:${room.areaM2}:${room.cadrM3h}:${includeCigaretteAnalogy}`;
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
 
     fetch('/api/plan', {
       method: 'POST',
@@ -50,13 +58,13 @@ export function usePlanData(
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(requestKey);
       });
 
     return () => {
       active = false;
     };
-  }, [profile, room, includeCigaretteAnalogy]);
+  }, [profile, room, includeCigaretteAnalogy, requestKey]);
 
   return { data, loading, offlineFallback };
 }

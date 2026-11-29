@@ -1,11 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import type { RoomProfile } from '@saanssaathi/schemas';
 import { ROOM_VISION_PROMPT_V1 } from './prompts.js';
-import {
-  GEMINI_TOOL_DECLARATIONS,
-  executeReadOnlyTool,
-  type ToolRuntimeContext,
-} from './tools.js';
+import { GEMINI_TOOL_DECLARATIONS, executeReadOnlyTool, type ToolRuntimeContext } from './tools.js';
 
 export interface LlmTurnInput {
   systemInstruction: string;
@@ -31,7 +27,10 @@ export interface LlmProvider {
 const COPILOT_RESPONSE_JSON_SCHEMA = {
   type: 'object',
   properties: {
-    mode: { type: 'string', enum: ['normal', 'emergency_red_flag', 'out_of_scope', 'fallback_deterministic'] },
+    mode: {
+      type: 'string',
+      enum: ['normal', 'emergency_red_flag', 'out_of_scope', 'fallback_deterministic'],
+    },
     language: { type: 'string', enum: ['en', 'hi', 'gu', 'bn', 'pa', 'ur'] },
     summary: { type: 'string' },
     actions: {
@@ -111,8 +110,10 @@ export function createGeminiProvider(opts?: {
   const apiKey = opts?.apiKey ?? process.env.GEMINI_API_KEY;
   if (!apiKey) return undefined;
 
-  const primaryModel = opts?.primaryModel ?? process.env.GEMINI_PRIMARY_MODEL ?? 'gemini-4-hydrogen';
-  const visionModel = opts?.visionModel ?? process.env.GEMINI_VISION_MODEL ?? 'gemini-3.5-flash-lite';
+  const primaryModel =
+    opts?.primaryModel ?? process.env.GEMINI_PRIMARY_MODEL ?? 'gemini-4-hydrogen';
+  const visionModel =
+    opts?.visionModel ?? process.env.GEMINI_VISION_MODEL ?? 'gemini-3.5-flash-lite';
   const textModelChain = Array.from(
     new Set([primaryModel, 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']),
   );

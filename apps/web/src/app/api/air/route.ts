@@ -10,7 +10,9 @@ export async function GET(request: NextRequest) {
   }
 
   const hoursParam = Number(request.nextUrl.searchParams.get('hours') ?? 24);
-  const hours = Number.isFinite(hoursParam) ? Math.max(12, Math.min(48, Math.round(hoursParam))) : 24;
+  const hours = Number.isFinite(hoursParam)
+    ? Math.max(12, Math.min(48, Math.round(hoursParam)))
+    : 24;
 
   const { airProvider } = getServerRuntime();
   const [forecast, fires] = await Promise.all([

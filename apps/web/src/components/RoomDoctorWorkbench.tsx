@@ -43,7 +43,9 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
     updateRoom({ purifierId, cadrM3h: found?.cadrM3h ?? 0 });
   }
 
-  async function compressImageToBase64(file: File): Promise<{ base64: string; mimeType: 'image/jpeg' }> {
+  async function compressImageToBase64(
+    file: File,
+  ): Promise<{ base64: string; mimeType: 'image/jpeg' }> {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result ?? ''));
@@ -277,9 +279,15 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
           >
             <div className="flex items-start gap-2.5">
               {diagnosis.simulation.isPurifierAdequate ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
               ) : (
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-700" aria-hidden="true" />
+                <AlertTriangle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-orange-700"
+                  aria-hidden="true"
+                />
               )}
               <div>
                 <h3 className="font-bold">
@@ -296,9 +304,7 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
               </div>
             </div>
             <div className="text-right text-xs">
-              <div className="font-bold text-base">
-                {diagnosis.simulation.meanPm25} µg/m³
-              </div>
+              <div className="font-bold text-base">{diagnosis.simulation.meanPm25} µg/m³</div>
               <div>24h indoor mean (peak {diagnosis.simulation.peakPm25})</div>
             </div>
           </div>
@@ -308,7 +314,12 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
             summary={`Current indoor mean ${diagnosis.simulation.meanPm25} µg/m³ vs ${diagnosis.simulation.recommendedCadrM3h} m³/h target filtration curve.`}
             data={chartData}
             series={[
-              { key: 'outdoor', label: 'Outdoor PM2.5 (µg/m³)', color: '#C2410C', strokeDasharray: '4 4' },
+              {
+                key: 'outdoor',
+                label: 'Outdoor PM2.5 (µg/m³)',
+                color: '#C2410C',
+                strokeDasharray: '4 4',
+              },
               { key: 'currentIndoor', label: 'Your Room Today (µg/m³)', color: '#991B1B' },
               { key: 'upgradedIndoor', label: 'With Right CADR + Exhaust', color: '#0F6B5E' },
             ]}

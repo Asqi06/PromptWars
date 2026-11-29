@@ -1,10 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
+import { GET as getAir } from '../air/route.js';
 import { POST as postPlan } from '../plan/route.js';
 import { POST as postCopilot } from '../copilot/route.js';
 import { GET as getCircles, POST as postCircles } from '../circles/route.js';
+import { POST as postRoom } from '../room/route.js';
+import { POST as postRoomScan } from '../room/scan/route.js';
 import { POST as postSchool } from '../school/route.js';
+import { POST as postSwaps } from '../swaps/route.js';
+import { GET as getGeocode } from '../geocode/route.js';
+import { GET as getReverseGeocode } from '../reverse-geocode/route.js';
 import { GET as getHealth } from '../health/route.js';
+import { middleware } from '@/middleware.js';
 import { checkRateLimit } from '@/lib/rate-limit.js';
 import { resetServerRuntime } from '@/lib/server-runtime.js';
 
@@ -224,6 +231,105 @@ describe('Next.js API Route Handlers — Integration Tests', () => {
     expect(body.groundingVerified).toBe(true);
     expect(body.toolsInvoked).toContain('simulate_room');
     expect(body.modelUsed).toBeTruthy();
+  });
+
+  it('GET /api/air returns live/cached forecast and rejects invalid geohash with 400', async () => {
+    const okRes = await getAir(new NextRequest('http://localhost/api/air?geohash=ttnfu&hours=24'));
+    expect(okRes.status).toBe(200);
+    const okBody = await okRes.json();
+    expect(okBody.airNow.geohash5).toBe('ttnfu');
+    expect(okBody.forecast.hourly.length).toBeGreaterThanOrEqual(12);
+
+    const badRes = await getAir(new NextRequest('http://localhost/api/air?geohash=INVALID!!'));
+    expect(badRes.status).toBe(400);
+  });
+
+  it('POST /api/room and POST /api/swaps return physics outputs and reject malformed JSON', async () => {
+    const roomRes = await postRoom(
+      new NextRequest('http://localhost/api/room', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ geohash5: 'ttnfu', room: validRoom }),
+      }),
+    );
+    expect(roomRes.status).toBe(200);
+    const roomBody = await roomRes.json();
+    expect(roomBody.simulation.recommendedCadrM3h).toBeGreaterThan(0);
+
+    const swapsRes = await postSwaps(
+      new NextRequest('http://localhost/api/swaps', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ profile: validProfile, room: validRoom }),
+      }),
+    );
+    expect(swapsRes.status).toBe(200);
+    const swapsBody = await swapsRes.json();
+    expect(swapsBody.swaps.length).toBeGreaterThan(0);
+
+    const badJsonRes = await postRoom(
+      new NextRequest('http://localhost/api/room', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{invalid-json',
+      }),
+    );
+    expect(badJsonRes.status).toBe(400);
+  });
+
+  it('POST /api/room/scan accepts valid PNG magic bytes and blocks disguised non-image payloads', async () => {
+    const validPng = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+    ]).toString('base64');
+    const okRes = await postRoomScan(
+      new NextRequest('http://localhost/api/room/scan', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ imageBase64: validPng, mimeType: 'image/png' }),
+      }),
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get('cache-control')).toBe('no-store');
+
+    const spoofed = Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
+    const badRes = await postRoomScan(
+      new NextRequest('http://localhost/api/room/scan', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ imageBase64: spoofed, mimeType: 'image/png' }),
+      }),
+    );
+    expect(badRes.status).toBe(400);
+  });
+
+  it('GET /api/geocode and /api/reverse-geocode validate inputs safely', async () => {
+    const shortQuery = await getGeocode(new NextRequest('http://localhost/api/geocode?q=a'));
+    expect(shortQuery.status).toBe(200);
+    expect((await shortQuery.json()).results.length).toBeGreaterThan(0);
+
+    const badCoords = await getReverseGeocode(
+      new NextRequest('http://localhost/api/reverse-geocode?lat=999&lon=999'),
+    );
+    expect(badCoords.status).toBe(400);
+  });
+
+  it('middleware enforces 413 payload limit and no-store cache headers on AI endpoints', () => {
+    const oversized = middleware(
+      new NextRequest('http://localhost/api/copilot', {
+        method: 'POST',
+        headers: { 'content-length': '4000000' },
+      }),
+    );
+    expect(oversized.status).toBe(413);
+
+    const aiRes = middleware(
+      new NextRequest('http://localhost/api/copilot', {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '198.51.100.10' },
+      }),
+    );
+    expect(aiRes.headers.get('cache-control')).toBe('no-store');
+    expect(aiRes.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('rate limiter enforces sliding-window threshold and returns allowed=false after limit', () => {

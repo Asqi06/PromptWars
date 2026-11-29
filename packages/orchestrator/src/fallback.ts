@@ -1,9 +1,4 @@
-import type {
-  AirForecast,
-  CopilotRequest,
-  CopilotResponse,
-  Language,
-} from '@saanssaathi/schemas';
+import type { AirForecast, CopilotRequest, CopilotResponse, Language } from '@saanssaathi/schemas';
 import {
   BENCHMARKS,
   buildSmogDayPlan,
@@ -55,7 +50,11 @@ export function buildDeterministicFallbackResponse(
   const plan = buildSmogDayPlan(request.profile, forecast, request.room);
   const member = exposure.members[0]!;
 
-  if (/(room|kamra|purifier|cadr|plant|cook|chulha|agarbatti|incense|box|corsi|कमरे|पौधे|प्यूरीफायर|रसोई|चूल्हा)/i.test(lower)) {
+  if (
+    /(room|kamra|purifier|cadr|plant|cook|chulha|agarbatti|incense|box|corsi|कमरे|पौधे|प्यूरीफायर|रसोई|चूल्हा)/i.test(
+      lower,
+    )
+  ) {
     const diag = diagnoseRoom(request.room, forecast);
     return {
       mode: 'fallback_deterministic',
@@ -87,7 +86,9 @@ export function buildDeterministicFallbackResponse(
     };
   }
 
-  if (/(swap|metro|car|bus|carpool|leaf|leaves|patte|waste|induction|lpg|city|shehar)/i.test(lower)) {
+  if (
+    /(swap|metro|car|bus|carpool|leaf|leaves|patte|waste|induction|lpg|city|shehar)/i.test(lower)
+  ) {
     const swaps = evaluateSwaps(request.profile, forecast, request.room);
     const top = swaps[0]!;
     return {

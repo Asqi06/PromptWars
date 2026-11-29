@@ -39,10 +39,7 @@ export function AccessibleChart({
   const [showTable, setShowTable] = useState(false);
 
   return (
-    <section
-      className="rounded-2xl border border-border bg-surface p-4 sm:p-5"
-      aria-label={title}
-    >
+    <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-label={title}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold text-ink">{title}</h3>
@@ -81,7 +78,11 @@ export function AccessibleChart({
                   y={whoReferenceLine}
                   stroke="#0F6B5E"
                   strokeDasharray="4 4"
-                  label={{ value: `WHO ${whoReferenceLine}`, position: 'insideTopRight', fontSize: 11 }}
+                  label={{
+                    value: `WHO ${whoReferenceLine}`,
+                    position: 'insideTopRight',
+                    fontSize: 11,
+                  }}
                 />
               )}
               {series.map((s) => (
@@ -110,7 +111,11 @@ export function AccessibleChart({
                   Hour
                 </th>
                 {series.map((s) => (
-                  <th key={s.key} scope="col" className="border-b border-border px-3 py-2 font-semibold">
+                  <th
+                    key={s.key}
+                    scope="col"
+                    className="border-b border-border px-3 py-2 font-semibold"
+                  >
                     {s.label}
                   </th>
                 ))}
@@ -119,7 +124,10 @@ export function AccessibleChart({
             <tbody>
               {data.map((row, idx) => (
                 <tr key={idx} className="even:bg-canvas/60">
-                  <th scope="row" className="border-b border-border/60 px-3 py-1.5 font-medium text-ink">
+                  <th
+                    scope="row"
+                    className="border-b border-border/60 px-3 py-1.5 font-medium text-ink"
+                  >
                     {row.label}
                   </th>
                   {series.map((s) => (

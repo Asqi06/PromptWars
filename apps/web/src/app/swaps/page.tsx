@@ -52,7 +52,9 @@ export default function SwapsPage() {
             </div>
 
             <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950">
-              <div className="font-semibold">Your Committed Swaps ({adoptedSwapIds.length}) — City Ledger/Day</div>
+              <div className="font-semibold">
+                Your Committed Swaps ({adoptedSwapIds.length}) — City Ledger/Day
+              </div>
               <div className="mt-1 text-base font-bold">
                 {totals.pm25.toFixed(1)} g PM2.5 · {totals.nox.toFixed(1)} g NOx ·{' '}
                 {(totals.co2e / 1000).toFixed(2)} kg CO₂e

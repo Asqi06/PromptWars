@@ -18,8 +18,7 @@ export const HI_DICT: UiDictionary = {
   listenSummary: 'बोलकर सुनें',
   easyReading: 'बड़े अक्षर',
   heroTitle: 'आज की हवा और परिवार का साँस बजट',
-  heroSubtitle:
-    'आज परिवार को सुरक्षित रखने के आसान कदम — असली फ़िज़िक्स हिसाब के साथ, AI के अंदाज़े नहीं।',
+  heroSubtitle: 'आज परिवार को सुरक्षित रखने के आसान कदम — असली फ़िज़िक्स हिसाब के साथ, AI के अंदाज़े नहीं।',
   whoBenchmarkNote: 'सुरक्षित मानक: WHO 24 घंटे की सीमा (15 µg/m³)',
   topActionsHeading: 'आज क्या करें (आसान कदम)',
   physicsBadge: 'सही फ़िज़िक्स हिसाब · कोई अंदाज़ा नहीं',

@@ -47,15 +47,24 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   ]);
 
   useEffect(() => {
-    const storedProfile = loadStoredProfile();
-    const storedRoom = loadStoredRoom();
-    setProfileState(storedProfile);
-    setRoomState(storedRoom);
-    setLanguageState(storedProfile.language);
-    setAdoptedSwapIds(loadAdoptedSwaps());
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const storedProfile = loadStoredProfile();
+      const storedRoom = loadStoredRoom();
+      setProfileState(storedProfile);
+      setRoomState(storedRoom);
+      setLanguageState(storedProfile.language);
+      setAdoptedSwapIds(loadAdoptedSwaps());
+    });
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch((err: unknown) => {
+        console.warn('Service worker registration skipped:', String(err));
+      });
     }
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

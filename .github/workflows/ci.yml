@@ -30,6 +30,12 @@ jobs:
       - name: Typecheck all packages
         run: pnpm typecheck
 
+      - name: Lint with ESLint 9
+        run: pnpm lint
+
+      - name: Verify Prettier formatting
+        run: pnpm format:check
+
       - name: Unit, property, contract & integration tests
         run: pnpm test
 

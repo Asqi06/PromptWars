@@ -33,5 +33,7 @@ export async function GET(request: NextRequest) {
   const filtered = BUILTIN_CITIES.filter(
     (c) => c.name.toLowerCase().includes(lower) || c.admin1.toLowerCase().includes(lower),
   );
-  return NextResponse.json({ results: filtered.length > 0 ? filtered : BUILTIN_CITIES.slice(0, 5) });
+  return NextResponse.json({
+    results: filtered.length > 0 ? filtered : BUILTIN_CITIES.slice(0, 5),
+  });
 }

@@ -5,14 +5,14 @@
   "ventilationRatesM3PerHour": {
     "toddler": { "sleep": 0.18, "rest": 0.25, "light": 0.45, "moderate": 0.75, "vigorous": 1.25 },
     "child": { "sleep": 0.24, "rest": 0.34, "light": 0.65, "moderate": 1.15, "vigorous": 1.95 },
-    "teen": { "sleep": 0.30, "rest": 0.42, "light": 0.78, "moderate": 1.50, "vigorous": 2.75 },
-    "adult": { "sleep": 0.30, "rest": 0.45, "light": 0.75, "moderate": 1.60, "vigorous": 3.00 },
-    "elder": { "sleep": 0.28, "rest": 0.42, "light": 0.70, "moderate": 1.35, "vigorous": 2.30 }
+    "teen": { "sleep": 0.3, "rest": 0.42, "light": 0.78, "moderate": 1.5, "vigorous": 2.75 },
+    "adult": { "sleep": 0.3, "rest": 0.45, "light": 0.75, "moderate": 1.6, "vigorous": 3.0 },
+    "elder": { "sleep": 0.28, "rest": 0.42, "light": 0.7, "moderate": 1.35, "vigorous": 2.3 }
   },
   "maskEfficiencyEta": {
     "none": { "min": 0.0, "mode": 0.0, "max": 0.0, "label": "No mask" },
-    "cloth": { "min": 0.10, "mode": 0.20, "max": 0.30, "label": "Cloth mask" },
-    "surgical": { "min": 0.35, "mode": 0.50, "max": 0.65, "label": "3-ply surgical mask" },
+    "cloth": { "min": 0.1, "mode": 0.2, "max": 0.3, "label": "Cloth mask" },
+    "surgical": { "min": 0.35, "mode": 0.5, "max": 0.65, "label": "3-ply surgical mask" },
     "n95_loose": { "min": 0.65, "mode": 0.78, "max": 0.88, "label": "N95 / KN95 (unfitted)" },
     "n95_fitted": { "min": 0.88, "mode": 0.94, "max": 0.97, "label": "Well-fitted N95 / FFP2" }
   },
@@ -26,10 +26,10 @@
     "leakinessAch": {
       "tight": 0.45,
       "average": 0.95,
-      "leaky": 1.80
+      "leaky": 1.8
     },
     "windowOpenExtraAch": 3.5,
-    "depositionRateKPerHour": 0.40,
+    "depositionRateKPerHour": 0.4,
     "indoorSourcesUgPerHour": {
       "cooking_induction": 350,
       "cooking_lpg": 1400,

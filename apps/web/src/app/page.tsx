@@ -11,61 +11,75 @@ import {
   Home,
   Languages,
   LocateFixed,
-  MapPin,
   Mic,
   Send,
   ShieldCheck,
   Sparkles,
-  Thermometer,
   Type,
   Users,
-  Volume2,
   Wind,
 } from 'lucide-react';
 import type { AirForecast, AirNow, Language } from '@saanssaathi/schemas';
 import { buildSmogDayPlan } from '@saanssaathi/engine';
 import { useAppContext } from '@/components/AccessibilityProvider';
 import { ImpactReceiptCard } from '@/components/ImpactReceiptCard';
+import { LiveCityAirCard, type QuickCity } from '@/components/LiveCityAirCard';
 import { VoiceCopilotDrawer } from '@/components/VoiceCopilotDrawer';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { PERSONA_PRESETS } from '@/lib/profile-store';
-import { speakText } from '@/lib/voice';
 
-const QUICK_CITIES = [
-  { label: 'New Delhi', geohash5: 'ttnfu' },
-  { label: 'Lucknow', geohash5: 'tu9v5' },
-  { label: 'Patna', geohash5: 'tutg4' },
-  { label: 'Kolkata', geohash5: 'tun8z' },
-  { label: 'Mumbai', geohash5: 'te7ud' },
-];
-
-function getSimpleAirStatus(pm25: number) {
-  if (pm25 <= 30) return { label: 'Good', barPct: 12, tone: 'bg-emerald-700 text-white', note: 'Safe for outdoor walks and open windows.' };
-  if (pm25 <= 60) return { label: 'Satisfactory', barPct: 28, tone: 'bg-teal-700 text-white', note: 'Generally comfortable; sensitive people watch morning haze.' };
-  if (pm25 <= 90) return { label: 'Moderate', barPct: 46, tone: 'bg-amber-700 text-white', note: 'Kids with asthma and elders should avoid heavy running outside.' };
-  if (pm25 <= 120) return { label: 'Poor', barPct: 64, tone: 'bg-orange-700 text-white', note: 'Wear an N95 mask outdoors and open windows only in afternoon.' };
-  if (pm25 <= 250) return { label: 'Very Poor', barPct: 82, tone: 'bg-orange-800 text-white', note: 'Keep windows closed most of the day; run room filtration.' };
-  return { label: 'Severe', barPct: 96, tone: 'bg-red-800 text-white', note: 'Stay indoors, seal gaps, and wear fitted N95 for essential trips.' };
-}
+const FALLBACK_LANDING_RECEIPT = {
+  id: 'landing-preview',
+  whatChanged:
+    'Wear a fitted N95 for the 8:00 AM school walk & open windows only during the afternoon dip',
+  impactHeadline: "Aryan's modelled daily PM2.5 dose drops ~31% (honest range 22–38%)",
+  deltaPercent: { p10: 22, p50: 31, p90: 38 },
+  deltaDoseUg: { p10: 44, p50: 62, p90: 78 },
+  assumptions: [
+    'EPA Exposure Factors Handbook child moderate breathing rate (1.15 m³/h)',
+    'Fitted N95 filtration efficiency 88–97% (NIOSH / Shakya et al.)',
+    'Single-zone indoor mass-balance model with 200-sample Monte-Carlo',
+  ],
+  confidence: 'High' as const,
+  sources: [
+    { label: 'WHO AQG 2021', url: 'https://www.who.int/publications/i/item/9789240034228' },
+    {
+      label: 'US EPA Exposure Factors',
+      url: 'https://www.epa.gov/expobox/about-exposure-factors-handbook',
+    },
+  ],
+  disclaimer:
+    'Modelled PM2.5 exposure relative to WHO 2021 guidelines — not medical advice or a clinical diagnosis.',
+};
 
 export default function LandingPage() {
   const router = useRouter();
-  const { language, setLanguage, dict, largeText, setLargeText, profile, room, setProfile, applyPreset } =
-    useAppContext();
+  const {
+    language,
+    setLanguage,
+    dict,
+    largeText,
+    setLargeText,
+    profile,
+    room,
+    setProfile,
+    applyPreset,
+  } = useAppContext();
   const [liveAir, setLiveAir] = useState<AirNow | null>(null);
   const [liveForecast, setLiveForecast] = useState<AirForecast | null>(null);
-  const [loadingAir, setLoadingAir] = useState(true);
+  const [loadedGeohash, setLoadedGeohash] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [heroQuestion, setHeroQuestion] = useState('');
   const [drawerInitialPrompt, setDrawerInitialPrompt] = useState<string | null>(null);
 
+  const loadingAir = loadedGeohash !== profile.geohash5;
+
   useEffect(() => {
     let active = true;
-    setLoadingAir(true);
     fetch(`/api/air?geohash=${encodeURIComponent(profile.geohash5)}&hours=24`)
-      .then((r) =>
-        r.ok ? (r.json() as Promise<{ airNow: AirNow; forecast?: AirForecast }>) : null,
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ airNow: AirNow; forecast?: AirForecast }>) : null,
       )
       .then((payload) => {
         if (active && payload?.airNow) {
@@ -73,9 +87,11 @@ export default function LandingPage() {
           if (payload.forecast) setLiveForecast(payload.forecast);
         }
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (active) console.warn('Live air preview fetch skipped:', String(err));
+      })
       .finally(() => {
-        if (active) setLoadingAir(false);
+        if (active) setLoadedGeohash(profile.geohash5);
       });
     return () => {
       active = false;
@@ -88,15 +104,15 @@ export default function LandingPage() {
     return plan.recommendations[0]?.receipt ?? null;
   }, [liveForecast, profile, room]);
 
-  function openAskWithPrompt(q: string) {
-    const trimmed = q.trim();
+  function openAskWithPrompt(questionText: string) {
+    const trimmed = questionText.trim();
     if (!trimmed) return;
     setDrawerInitialPrompt(trimmed);
     setVoiceOpen(true);
     setHeroQuestion('');
   }
 
-  function selectQuickCity(city: { label: string; geohash5: string }) {
+  function selectQuickCity(city: QuickCity) {
     setProfile({ ...profile, cityLabel: city.label, geohash5: city.geohash5 });
   }
 
@@ -127,7 +143,6 @@ export default function LandingPage() {
     router.push('/dashboard');
   }
 
-  const airMeta = liveAir ? getSimpleAirStatus(liveAir.pm25) : null;
   const isHi = language === 'hi';
 
   return (
@@ -139,7 +154,6 @@ export default function LandingPage() {
         {dict.skipToContent}
       </a>
 
-      {/* Minimal, Calm Landing Header */}
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-ink">
@@ -206,7 +220,6 @@ export default function LandingPage() {
       </header>
 
       <main id="main-content" className="mx-auto max-w-6xl space-y-16 px-4 py-10 sm:py-14">
-        {/* HERO: Human Explanation + Real Live Air Checker */}
         <section className="grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <p className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-950">
@@ -246,11 +259,12 @@ export default function LandingPage() {
                 className="tap-target inline-flex items-center gap-2 rounded-2xl border-2 border-border bg-surface px-5 py-3.5 text-sm font-bold text-ink hover:border-accent"
               >
                 <LocateFixed className="h-5 w-5 text-accent" aria-hidden="true" />
-                <span>{locating ? 'Finding city…' : isHi ? 'मेरा शहर पहचानें' : 'Use My Location'}</span>
+                <span>
+                  {locating ? 'Finding city…' : isHi ? 'मेरा शहर पहचानें' : 'Use My Location'}
+                </span>
               </button>
             </div>
 
-            {/* Instant Gemini AI Ask Bar right on the Hero */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -287,121 +301,17 @@ export default function LandingPage() {
             </form>
           </div>
 
-          {/* LIVE REAL AIR CARD (Not a Mock!) */}
-          <div className="rounded-3xl border-2 border-border bg-surface p-6 shadow-md lg:col-span-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-accent" aria-hidden="true" />
-                <h2 className="text-lg font-extrabold text-ink">{profile.cityLabel}</h2>
-              </div>
-              {liveAir && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakText(
-                      `${profile.cityLabel} live PM2.5 is ${Math.round(liveAir.pm25)} micrograms per cubic meter. Air status is ${airMeta?.label}. ${airMeta?.note}`,
-                      language,
-                    )
-                  }
-                  aria-label="Listen to live air check"
-                  className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3 text-xs font-bold text-ink hover:border-accent"
-                >
-                  <Volume2 className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>{dict.listenSummary}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Quick City Selector */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {QUICK_CITIES.map((c) => (
-                <button
-                  key={c.geohash5}
-                  type="button"
-                  onClick={() => selectQuickCity(c)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-                    profile.geohash5 === c.geohash5
-                      ? 'border-accent bg-accent text-white'
-                      : 'border-border bg-canvas text-ink hover:border-accent'
-                  }`}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-
-            {loadingAir && !liveAir ? (
-              <div className="mt-5 h-36 animate-pulse rounded-2xl bg-canvas" />
-            ) : liveAir && airMeta ? (
-              <div className="mt-5 space-y-4">
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-semibold uppercase tracking-wide text-muted">
-                      Live Outdoor PM2.5
-                    </div>
-                    <div className="text-4xl font-extrabold text-ink">
-                      {Math.round(liveAir.pm25)}{' '}
-                      <span className="text-base font-medium text-muted">µg/m³</span>
-                    </div>
-                  </div>
-                  <span className={`rounded-xl px-3.5 py-1.5 text-sm font-extrabold ${airMeta.tone}`}>
-                    {airMeta.label}
-                  </span>
-                </div>
-
-                {/* Clear Visual Severity Meter */}
-                <div>
-                  <div className="relative h-3 w-full overflow-hidden rounded-full bg-gradient-to-r from-emerald-600 via-amber-500 to-red-800">
-                    <div
-                      className="absolute top-0 h-3 w-2 -translate-x-1/2 rounded-full border-2 border-white bg-ink shadow"
-                      style={{ left: `${airMeta.barPct}%` }}
-                    />
-                  </div>
-                  <div className="mt-1 flex justify-between text-[11px] font-semibold text-muted">
-                    <span>Good (15)</span>
-                    <span>Moderate (90)</span>
-                    <span>Severe (250+)</span>
-                  </div>
-                </div>
-
-                <p className="rounded-xl bg-canvas p-3.5 text-sm font-semibold text-ink">
-                  {airMeta.note}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-muted">
-                  <span className="inline-flex items-center gap-1">
-                    <Wind className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    Wind {liveAir.windSpeedKmh} km/h
-                  </span>
-                  {liveAir.temperatureC !== undefined && (
-                    <span className="inline-flex items-center gap-1">
-                      <Thermometer className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                      {Math.round(liveAir.temperatureC)}°C
-                      {liveAir.humidityPct !== undefined ? ` · ${Math.round(liveAir.humidityPct)}% RH` : ''}
-                    </span>
-                  )}
-                  <span className="text-accent">
-                    {liveAir.sourceQuality === 'estimated'
-                      ? 'Estimated baseline'
-                      : liveAir.provider.toLowerCase().includes('openaq')
-                        ? 'Live Open-Meteo + OpenAQ'
-                        : 'Live Open-Meteo'}
-                  </span>
-                </div>
-
-                <Link
-                  href="/dashboard"
-                  className="tap-target flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-bold text-white hover:opacity-90"
-                >
-                  <span>See {profile.cityLabel} Family Plan &amp; Window Timings</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            ) : null}
-          </div>
+          <LiveCityAirCard
+            cityLabel={profile.cityLabel}
+            activeGeohash5={profile.geohash5}
+            liveAir={liveAir}
+            loadingAir={loadingAir}
+            language={language}
+            listenLabel={dict.listenSummary}
+            onSelectCity={selectQuickCity}
+          />
         </section>
 
-        {/* SECTION 2: WHY SAANSSAATHI IS DIFFERENT (Real Interactive Proof) */}
         <section className="grid gap-8 border-t border-border pt-12 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">
@@ -437,34 +347,11 @@ export default function LandingPage() {
             </div>
             <ImpactReceiptCard
               defaultOpen={true}
-              receipt={
-                liveReceipt ?? {
-                  id: 'landing-preview',
-                  whatChanged:
-                    'Wear a fitted N95 for the 8:00 AM school walk & open windows only during the afternoon dip',
-                  impactHeadline:
-                    "Aryan's modelled daily PM2.5 dose drops ~31% (honest range 22–38%)",
-                  deltaPercent: { p10: 22, p50: 31, p90: 38 },
-                  deltaDoseUg: { p10: 44, p50: 62, p90: 78 },
-                  assumptions: [
-                    'EPA Exposure Factors Handbook child moderate breathing rate (1.15 m³/h)',
-                    'Fitted N95 filtration efficiency 88–97% (NIOSH / Shakya et al.)',
-                    'Single-zone indoor mass-balance model with 200-sample Monte-Carlo',
-                  ],
-                  confidence: 'High',
-                  sources: [
-                    { label: 'WHO AQG 2021', url: 'https://www.who.int/publications/i/item/9789240034228' },
-                    { label: 'US EPA Exposure Factors', url: 'https://www.epa.gov/expobox/about-exposure-factors-handbook' },
-                  ],
-                  disclaimer:
-                    'Modelled PM2.5 exposure relative to WHO 2021 guidelines — not medical advice or a clinical diagnosis.',
-                }
-              }
+              receipt={liveReceipt ?? FALLBACK_LANDING_RECEIPT}
             />
           </div>
         </section>
 
-        {/* SECTION 3: START INSTANTLY AS ONE OF 4 REAL HOUSEHOLDS */}
         <section className="space-y-5 border-t border-border pt-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -507,7 +394,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 4: EVERYTHING IN 4 SIMPLE TABS */}
         <section className="grid gap-4 border-t border-border pt-12 sm:grid-cols-3">
           <Link
             href="/room-doctor"
@@ -547,9 +433,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-border bg-surface py-8 text-sm text-muted">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
-          <p className="font-semibold text-ink">
-            SaansSaathi · Aapki hawa, aapka hisaab.
-          </p>
+          <p className="font-semibold text-ink">SaansSaathi · Aapki hawa, aapka hisaab.</p>
           <p className="text-xs">
             100% Free Stack (Open-Meteo, WHO 2021, US EPA, Web Speech API). Zero GPS stored, zero
             medical diagnoses.

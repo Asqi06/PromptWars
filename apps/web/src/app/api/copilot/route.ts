@@ -1,17 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { CopilotRequestSchema } from '@saanssaathi/schemas';
 import { runCopilot } from '@saanssaathi/orchestrator';
+import { parseJsonBody } from '@/lib/api-utils';
 import { getServerRuntime } from '@/lib/server-runtime';
 
 export async function POST(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
-  }
+  const body = await parseJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = CopilotRequestSchema.safeParse(raw);
+  const parsed = CopilotRequestSchema.safeParse(body.data);
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Validation failed', details: parsed.error.flatten() },
@@ -26,5 +23,5 @@ export async function POST(request: NextRequest) {
     circleReader: circleStore,
   });
 
-  return NextResponse.json(response);
+  return NextResponse.json(response, { headers: { 'Cache-Control': 'no-store' } });
 }

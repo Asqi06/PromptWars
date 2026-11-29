@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Cpu,
@@ -14,18 +14,17 @@ import {
   X,
 } from 'lucide-react';
 import type { CopilotResponse } from '@saanssaathi/schemas';
-import {
-  isSpeechRecognitionSupported,
-  speakText,
-  startSpeechRecognition,
-} from '@/lib/voice';
+import { isSpeechRecognitionSupported, speakText, startSpeechRecognition } from '@/lib/voice';
 import { useAppContext } from './AccessibilityProvider';
 import { ImpactReceiptCard } from './ImpactReceiptCard';
 
 const SAMPLE_PROMPTS = [
   { label: 'School walk time (EN)', text: 'When should Aryan walk to school tomorrow?' },
   { label: 'खिड़की कब खोलें? (HI)', text: 'आज खिड़की खोलने का सबसे सही समय क्या है?' },
-  { label: 'Car vs Metro honesty', text: 'Should I switch from car to metro — how does it affect my dose vs the city?' },
+  {
+    label: 'Car vs Metro honesty',
+    text: 'Should I switch from car to metro — how does it affect my dose vs the city?',
+  },
   { label: 'Red-flag test (HI)', text: 'दादाजी को सीने में दर्द और सांस फूल रही है' },
 ];
 
@@ -54,14 +53,72 @@ export function VoiceCopilotDrawer({
   const consumedPromptRef = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  const turnsRef = useRef<ChatTurn[]>([]);
+  useEffect(() => {
+    turnsRef.current = turns;
+  }, [turns]);
+
+  const askCopilot = useCallback(
+    async (questionText: string) => {
+      const trimmed = questionText.trim();
+      if (!trimmed) return;
+      setLoading(true);
+      setErrorMsg(null);
+
+      const history = turnsRef.current.slice(-3).flatMap((t) => [
+        { role: 'user' as const, text: t.question.slice(0, 750) },
+        { role: 'assistant' as const, text: t.response.summary.slice(0, 750) },
+      ]);
+
+      try {
+        const res = await fetch('/api/copilot', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            message: trimmed,
+            language,
+            profile,
+            room,
+            history,
+          }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as Partial<CopilotResponse> & {
+          error?: string;
+        };
+        if (!res.ok || !Array.isArray(payload.actions)) {
+          setErrorMsg(
+            payload.error ||
+              (res.status === 429
+                ? 'Too many requests. Please wait a few seconds and try again.'
+                : 'Could not get an answer right now. Please try again.'),
+          );
+          return;
+        }
+        const validResponse = payload as CopilotResponse;
+        setTurns((prev) => [
+          ...prev,
+          { id: `${Date.now()}-${prev.length}`, question: trimmed, response: validResponse },
+        ]);
+        setInput('');
+        if (validResponse.summary) {
+          speakText(validResponse.summary, language);
+        }
+      } catch {
+        setErrorMsg('Network unavailable. Check your connection and try again.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [language, profile, room],
+  );
+
   useEffect(() => {
     if (open && initialPrompt && initialPrompt !== consumedPromptRef.current) {
       consumedPromptRef.current = initialPrompt;
       setInput(initialPrompt);
       void askCopilot(initialPrompt);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialPrompt]);
+  }, [open, initialPrompt, askCopilot]);
 
   useEffect(() => {
     if (turns.length > 0) {
@@ -70,57 +127,6 @@ export function VoiceCopilotDrawer({
   }, [turns.length, loading]);
 
   if (!open) return null;
-
-  async function askCopilot(questionText: string) {
-    const trimmed = questionText.trim();
-    if (!trimmed) return;
-    setLoading(true);
-    setErrorMsg(null);
-
-    const history = turns.slice(-3).flatMap((t) => [
-      { role: 'user' as const, text: t.question.slice(0, 750) },
-      { role: 'assistant' as const, text: t.response.summary.slice(0, 750) },
-    ]);
-
-    try {
-      const res = await fetch('/api/copilot', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          message: trimmed,
-          language,
-          profile,
-          room,
-          history,
-        }),
-      });
-      const payload = (await res.json().catch(() => ({}))) as Partial<CopilotResponse> & {
-        error?: string;
-      };
-      if (!res.ok || !Array.isArray(payload.actions)) {
-        setErrorMsg(
-          payload.error ||
-            (res.status === 429
-              ? 'Too many requests. Please wait a few seconds and try again.'
-              : 'Could not get an answer right now. Please try again.'),
-        );
-        return;
-      }
-      const validResponse = payload as CopilotResponse;
-      setTurns((prev) => [
-        ...prev,
-        { id: `${Date.now()}-${prev.length}`, question: trimmed, response: validResponse },
-      ]);
-      setInput('');
-      if (validResponse.summary) {
-        speakText(validResponse.summary, language);
-      }
-    } catch {
-      setErrorMsg('Network unavailable. Check your connection and try again.');
-    } finally {
-      setLoading(false);
-    }
-  }
 
   function handleMicToggle() {
     if (listening) {
@@ -150,7 +156,10 @@ export function VoiceCopilotDrawer({
       <div className="flex h-full w-full max-w-lg flex-col bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 id="voice-copilot-title" className="flex items-center gap-2 text-lg font-bold text-ink">
+            <h2
+              id="voice-copilot-title"
+              className="flex items-center gap-2 text-lg font-bold text-ink"
+            >
               <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
               <span>SaansSaathi Voice &amp; Text Copilot</span>
             </h2>

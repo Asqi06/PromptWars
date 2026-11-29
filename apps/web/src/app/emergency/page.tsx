@@ -38,7 +38,9 @@ export default function EmergencyPage() {
       });
       setNudgeStatus('Evening-before severe smog alert enabled!');
     } else {
-      setNudgeStatus('Notification permission declined — check Today each evening for tomorrow’s plan.');
+      setNudgeStatus(
+        'Notification permission declined — check Today each evening for tomorrow’s plan.',
+      );
     }
   }
 
@@ -113,7 +115,9 @@ export default function EmergencyPage() {
                     onChange={() => toggleItem(idx)}
                     className="mt-1 h-5 w-5 shrink-0 accent-accent"
                   />
-                  <span className={checked[idx] ? 'line-through text-muted' : 'font-medium text-ink'}>
+                  <span
+                    className={checked[idx] ? 'line-through text-muted' : 'font-medium text-ink'}
+                  >
                     {item}
                   </span>
                 </label>

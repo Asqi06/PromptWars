@@ -43,7 +43,9 @@ describe('Task 7 Vertical Slice Components', () => {
       />,
     );
 
-    const toggleBtn = screen.getByRole('button', { name: /Impact Receipt|Receipt|How calculated/i });
+    const toggleBtn = screen.getByRole('button', {
+      name: /Impact Receipt|Receipt|How calculated/i,
+    });
     fireEvent.click(toggleBtn);
 
     expect(screen.getByText(/22% – 38%/)).toBeInTheDocument();

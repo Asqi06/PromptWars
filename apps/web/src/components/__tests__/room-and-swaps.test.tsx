@@ -32,9 +32,7 @@ describe('Task 8: Room Doctor & Two-Ledger Swaps', () => {
     fireEvent.change(areaInput, { target: { value: '50' } });
 
     expect(screen.getByText(/Undersized/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /DIY Corsi-Rosenthal Box/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /DIY Corsi-Rosenthal Box/i })).toBeInTheDocument();
     expect(screen.getAllByText(/potted plants/i).length).toBeGreaterThanOrEqual(1);
   });
 

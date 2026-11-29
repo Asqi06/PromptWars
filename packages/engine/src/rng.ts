@@ -16,7 +16,12 @@ export function createRng(seed: number): () => number {
 /**
  * Triangular distribution sampler over [min, mode, max].
  */
-export function sampleTriangular(rng: () => number, min: number, mode: number, max: number): number {
+export function sampleTriangular(
+  rng: () => number,
+  min: number,
+  mode: number,
+  max: number,
+): number {
   if (max <= min) return min;
   const clampedMode = Math.max(min, Math.min(max, mode));
   const u = rng();
@@ -31,9 +36,7 @@ export function summarizePercentiles(values: number[]): UncertaintyRange {
   if (values.length === 0) {
     return { p10: 0, p50: 0, p90: 0 };
   }
-  const sorted = values
-    .map((v) => (Number.isFinite(v) ? v : 0))
-    .sort((a, b) => a - b);
+  const sorted = values.map((v) => (Number.isFinite(v) ? v : 0)).sort((a, b) => a - b);
 
   const pick = (q: number): number => {
     const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor(q * (sorted.length - 1))));

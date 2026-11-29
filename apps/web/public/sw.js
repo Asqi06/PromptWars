@@ -1,5 +1,14 @@
 const CACHE_NAME = 'saanssaathi-pwa-v1';
-const APP_SHELL = ['/', '/dashboard', '/planner', '/room-doctor', '/swaps', '/emergency', '/circles', '/school'];
+const APP_SHELL = [
+  '/',
+  '/dashboard',
+  '/planner',
+  '/room-doctor',
+  '/swaps',
+  '/emergency',
+  '/circles',
+  '/school',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -10,9 +19,11 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
-    ),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+      ),
   );
   self.clients.claim();
 });
@@ -23,7 +34,10 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request)
       .then((response) => {
         const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        caches
+          .open(CACHE_NAME)
+          .then((cache) => cache.put(event.request, clone))
+          .catch(() => {});
         return response;
       })
       .catch(() => caches.match(event.request).then((r) => r || caches.match('/'))),

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { Geohash5Schema } from '@saanssaathi/schemas';
 import { evaluateSchoolAir } from '@saanssaathi/engine';
+import { parseJsonBody } from '@/lib/api-utils';
 import { getServerRuntime } from '@/lib/server-runtime';
 
 const SchoolBodySchema = z.object({
@@ -9,14 +10,10 @@ const SchoolBodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
-  }
+  const body = await parseJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = SchoolBodySchema.safeParse(raw);
+  const parsed = SchoolBodySchema.safeParse(body.data);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid geohash5.' }, { status: 400 });
   }

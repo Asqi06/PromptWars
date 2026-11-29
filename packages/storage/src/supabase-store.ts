@@ -146,7 +146,9 @@ export function createSupabaseCircleStore(opts: {
           signal: AbortSignal.timeout(4000),
         });
         if (res.ok) {
-          const rows = await fetchCircleFromSupabase(`circle_id=eq.${encodeURIComponent(circleId)}`);
+          const rows = await fetchCircleFromSupabase(
+            `circle_id=eq.${encodeURIComponent(circleId)}`,
+          );
           if (rows[0]) return rows[0];
         }
       } catch {

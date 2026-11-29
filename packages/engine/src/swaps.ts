@@ -1,9 +1,4 @@
-import type {
-  AirForecast,
-  FamilyProfile,
-  RoomProfile,
-  SwapOption,
-} from '@saanssaathi/schemas';
+import type { AirForecast, FamilyProfile, RoomProfile, SwapOption } from '@saanssaathi/schemas';
 import { BENCHMARKS, EMISSION_FACTORS } from './config-loader.js';
 import { computeExposureWithUncertainty } from './monte-carlo.js';
 

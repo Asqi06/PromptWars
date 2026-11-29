@@ -83,9 +83,7 @@ export function computeSegmentDose(input: {
   return safeC * vr * safeT * (1 - eta);
 }
 
-export function classifyBudgetStatus(
-  whoPercent: number,
-): 'safe' | 'watch' | 'high' | 'severe' {
+export function classifyBudgetStatus(whoPercent: number): 'safe' | 'watch' | 'high' | 'severe' {
   if (whoPercent <= 100) return 'safe';
   if (whoPercent <= 200) return 'watch';
   if (whoPercent <= 400) return 'high';

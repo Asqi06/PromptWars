@@ -13,7 +13,6 @@ import {
   ChevronUp,
   Clock,
   Flame,
-  Moon,
   Printer,
   Share2,
   ShieldAlert,
@@ -31,6 +30,14 @@ import { BreathRing } from '@/components/BreathRing';
 import { ImpactReceiptCard } from '@/components/ImpactReceiptCard';
 import { InlineAiCopilotCard } from '@/components/InlineAiCopilotCard';
 import { OnboardingModal } from '@/components/OnboardingModal';
+import { TomorrowNudgeCard } from '@/components/TomorrowNudgeCard';
+import {
+  buildWhatsAppFamilyBrief,
+  computeTomorrowOutlook,
+  formatHourAmPm,
+  formatProviderBadge,
+  getAirStatusMeta,
+} from '@/lib/air-display';
 import { usePlanData } from '@/lib/use-plan-data';
 import { speakText } from '@/lib/voice';
 
@@ -39,69 +46,6 @@ const AccessibleChart = dynamic(
   { ssr: false },
 );
 
-function formatHourAmPm(hour: number): string {
-  const h = ((hour % 24) + 24) % 24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const twelve = h % 12 === 0 ? 12 : h % 12;
-  return `${twelve}:00 ${suffix}`;
-}
-
-function getAirMeter(pm25: number, isHi: boolean) {
-  if (pm25 <= 30) {
-    return {
-      pct: 12,
-      label: isHi ? 'अच्छी हवा (Safe)' : 'Good Air',
-      badge: 'bg-emerald-700 text-white',
-      border: 'border-emerald-400 bg-emerald-50/70',
-      summary: isHi
-        ? 'आज हवा साफ़ है — बाहर टहलना और खिड़कियाँ खोलना सुरक्षित है।'
-        : 'Air is clean today — normal outdoor walks and open windows are safe.',
-      Icon: CheckCircle2,
-    };
-  }
-  if (pm25 <= 90) {
-    return {
-      pct: 42,
-      label: isHi ? 'मध्यम हवा (Be Careful)' : 'Moderate Air',
-      badge: 'bg-amber-700 text-white',
-      border: 'border-amber-400 bg-amber-50/70',
-      summary: isHi
-        ? 'अस्थमा वाले बच्चे और बुजुर्ग तेज़ कसरत से बचें।'
-        : 'Sensitive children and elders should avoid heavy outdoor exertion.',
-      Icon: AlertTriangle,
-    };
-  }
-  if (pm25 <= 250) {
-    return {
-      pct: 76,
-      label: isHi ? 'खराब हवा — N95 पहनें' : 'Poor Air — Wear N95',
-      badge: 'bg-orange-800 text-white',
-      border: 'border-orange-400 bg-orange-50/70',
-      summary: isHi
-        ? 'बाहर जाते समय फ़िटेड N95 पहनें और खिड़की सिर्फ़ दोपहर के साफ समय में खोलें।'
-        : 'Wear a fitted N95 outdoors and open windows only during the afternoon dip.',
-      Icon: AlertTriangle,
-    };
-  }
-  return {
-    pct: 95,
-    label: isHi ? 'गंभीर हवा — घर में रहें' : 'Severe Air — Stay Indoors',
-    badge: 'bg-red-800 text-white',
-    border: 'border-red-500 bg-red-50/80',
-    summary: isHi
-      ? 'खिड़की-दरवाज़े बंद रखें, प्यूरीफायर चलाएँ और बाहर जाने से बचें।'
-      : 'Keep doors and windows sealed, run filtration indoors, and avoid outdoor trips.',
-    Icon: ShieldAlert,
-  };
-}
-
-function formatProviderBadge(provider: string, sourceQuality: string, offline: boolean): string {
-  if (offline) return 'Offline Saved Plan';
-  if (sourceQuality === 'estimated') return 'Estimated Baseline';
-  if (provider.toLowerCase().includes('openaq')) return 'Live Open-Meteo + OpenAQ';
-  return 'Live Open-Meteo';
-}
-
 export default function DashboardPage() {
   const { profile, room, dict, language } = useAppContext();
   const [showCigAnalogy, setShowCigAnalogy] = useState(false);
@@ -109,7 +53,6 @@ export default function DashboardPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [copiedBrief, setCopiedBrief] = useState(false);
 
-  // Interactive "What if I do this today?" toggles — recalculates LIVE via @saanssaathi/engine!
   const [actMaskShift, setActMaskShift] = useState(true);
   const [actWindowTiming, setActWindowTiming] = useState(true);
   const [actIndoorClean, setActIndoorClean] = useState(false);
@@ -117,7 +60,6 @@ export default function DashboardPage() {
   const { data, loading, offlineFallback } = usePlanData(profile, room, showCigAnalogy);
   const isHi = language === 'hi';
 
-  // Live recalculated exposure when user ticks/unticks actions on the dashboard
   const simulatedExposure = useMemo(() => {
     if (!data) return null;
     const bestHour = data.plan.bestVentilationWindow.startHour;
@@ -153,8 +95,15 @@ export default function DashboardPage() {
     });
   }, [data, profile, room, actMaskShift, actWindowTiming, actIndoorClean, showCigAnalogy]);
 
-  const meter = data ? getAirMeter(data.airNow.pm25, isHi) : null;
-  const MeterIcon = meter?.Icon ?? Wind;
+  const meter = data ? getAirStatusMeta(data.airNow.pm25, isHi) : null;
+  const MeterIcon =
+    meter?.severity === 'good' || meter?.severity === 'satisfactory'
+      ? CheckCircle2
+      : meter?.severity === 'severe'
+        ? ShieldAlert
+        : meter
+          ? AlertTriangle
+          : Wind;
 
   const primaryBaseline = data?.exposure.members[0];
   const primarySimulated = simulatedExposure?.members[0];
@@ -170,45 +119,28 @@ export default function DashboardPage() {
         )
       : 0;
 
-  const tomorrowOutlook = useMemo(() => {
-    if (!data || data.forecast.hourly.length < 36) return null;
-    const tomorrowHours = data.forecast.hourly.slice(24, 48);
-    if (tomorrowHours.length === 0) return null;
-    const tomorrowPeak = Math.round(Math.max(...tomorrowHours.map((h) => h.pm25)));
-    const morningSlots = tomorrowHours.filter((h) => h.hourOfDay >= 7 && h.hourOfDay <= 9);
-    const morningMean =
-      morningSlots.length > 0
-        ? Math.round(morningSlots.reduce((s, h) => s + h.pm25, 0) / morningSlots.length)
-        : tomorrowPeak;
-    const cleanest = tomorrowHours.reduce((best, cur) => (cur.pm25 < best.pm25 ? cur : best));
-    const deltaPeak = tomorrowPeak - Math.round(data.plan.peakOutdoorPm25);
-    return {
-      tomorrowPeak,
-      morningMean,
-      cleanestHour: cleanest.hourOfDay,
-      cleanestPm25: Math.round(cleanest.pm25),
-      deltaPeak,
-    };
-  }, [data]);
+  const tomorrowOutlook = useMemo(
+    () => (data ? computeTomorrowOutlook(data.forecast, data.plan.peakOutdoorPm25) : null),
+    [data],
+  );
 
   function handleCopyWhatsAppBrief() {
     if (!data || !meter || !primaryBaseline || !primarySimulated) return;
-    const winStart = formatHourAmPm(data.plan.bestVentilationWindow.startHour);
-    const winEnd = formatHourAmPm(data.plan.bestVentilationWindow.endHour);
-    const safeHr = formatHourAmPm(data.plan.safestOutdoorHour.hourOfDay);
-    const lines = [
-      `*SaansSaathi Family Air Brief — ${profile.cityLabel}*`,
-      `Outdoor PM2.5: ${Math.round(data.airNow.pm25)} µg/m³ (${meter.label})`,
-      `Best Window Opening: ${winStart} – ${winEnd}`,
-      `Safest Outdoor Hour: ${safeHr}`,
-      `${primaryBaseline.name}'s 24h Inhaled Dose: ${Math.round(primaryBaseline.doseUg.p50)} µg → ${Math.round(primarySimulated.doseUg.p50)} µg (-${liveSavedPct}%)`,
-      tomorrowOutlook
-        ? `Tomorrow Morning (7–9 AM) Forecast: ~${tomorrowOutlook.morningMean} µg/m³ (Cleanest: ${formatHourAmPm(tomorrowOutlook.cleanestHour)})`
-        : '',
-      `Verified by SaansSaathi Exposure Physics Engine (WHO 2021 15 µg/m³ benchmark).`,
-    ].filter(Boolean);
+    const text = buildWhatsAppFamilyBrief({
+      cityLabel: profile.cityLabel,
+      outdoorPm25: data.airNow.pm25,
+      statusLabel: meter.label,
+      windowStartHour: data.plan.bestVentilationWindow.startHour,
+      windowEndHour: data.plan.bestVentilationWindow.endHour,
+      safestOutdoorHour: data.plan.safestOutdoorHour.hourOfDay,
+      memberName: primaryBaseline.name,
+      baselineDoseUg: primaryBaseline.doseUg.p50,
+      simulatedDoseUg: primarySimulated.doseUg.p50,
+      savedPct: liveSavedPct,
+      tomorrowOutlook,
+    });
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(lines.join('\n'));
+      void navigator.clipboard.writeText(text);
     }
     setCopiedBrief(true);
     setTimeout(() => setCopiedBrief(false), 2500);
@@ -232,11 +164,11 @@ export default function DashboardPage() {
     })) ?? [];
 
   const activeCount = [actMaskShift, actWindowTiming, actIndoorClean].filter(Boolean).length;
+  const nearestFire = data?.fires[0];
 
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* 1. CLEAN TOP AIR VERDICT & VISUAL METER */}
         <section
           className={`rounded-3xl border-2 p-5 shadow-sm sm:p-6 ${
             meter ? meter.border : 'border-border bg-surface'
@@ -311,7 +243,6 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Visual PM2.5 Bar + Live Weather Metrics */}
           {data && meter && (
             <div className="mt-5 grid items-center gap-4 rounded-2xl bg-white/90 p-4 sm:grid-cols-12">
               <div className="sm:col-span-5">
@@ -377,12 +308,12 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {data && data.fires.length > 0 && (
+          {nearestFire && (
             <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white/90 px-3.5 py-2 text-xs font-bold text-amber-950">
               <Flame className="h-4 w-4 text-amber-700" aria-hidden="true" />
               <span>
-                NASA FIRMS: {data.fires.length} upwind fire hotspot(s) (nearest{' '}
-                {data.fires[0]!.distanceKm} km {data.fires[0]!.bearing})
+                NASA FIRMS: {data?.fires.length} upwind fire hotspot(s) (nearest{' '}
+                {nearestFire.distanceKm} km {nearestFire.bearing})
               </span>
             </div>
           )}
@@ -395,9 +326,7 @@ export default function DashboardPage() {
           </div>
         ) : data && simulatedExposure ? (
           <>
-            {/* 2. INTERACTIVE 2-COLUMN WORKSPACE */}
             <div className="grid gap-6 lg:grid-cols-12">
-              {/* LEFT: INTERACTIVE "WHAT IF I DO THIS?" LIVE SIMULATOR */}
               <section
                 aria-labelledby="interactive-plan-heading"
                 className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm lg:col-span-7"
@@ -420,7 +349,6 @@ export default function DashboardPage() {
                   </span>
                 </div>
 
-                {/* Live Before vs After Strip */}
                 {primaryBaseline && primarySimulated && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 text-sm">
                     <span className="font-semibold text-ink">
@@ -439,7 +367,6 @@ export default function DashboardPage() {
                   </div>
                 )}
 
-                {/* 3 Interactive Real Physics Checkboxes */}
                 <div className="space-y-2.5">
                   {[
                     {
@@ -495,7 +422,6 @@ export default function DashboardPage() {
                   ))}
                 </div>
 
-                {/* Expandable Proof / Impact Receipts */}
                 <div className="space-y-2.5 pt-2">
                   {data.plan.recommendations.map((rec) => (
                     <ImpactReceiptCard key={rec.receipt.id} receipt={rec.receipt} />
@@ -503,16 +429,13 @@ export default function DashboardPage() {
                 </div>
               </section>
 
-              {/* RIGHT: FAMILY BREATH BUDGET */}
               <section
                 aria-label="Family Breath Budget"
                 className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm lg:col-span-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-xl font-extrabold text-ink">
-                      {profile.label}
-                    </h2>
+                    <h2 className="text-xl font-extrabold text-ink">{profile.label}</h2>
                     <p className="text-xs text-muted">{dict.whoBenchmarkNote}</p>
                   </div>
                   <button
@@ -553,62 +476,10 @@ export default function DashboardPage() {
               </section>
             </div>
 
-            {/* 3. INLINE GEMINI AI COPILOT WITH LIVE TOOL-CALL TRACE */}
             <InlineAiCopilotCard />
 
-            {/* 4. 48-HOUR EVENING-BEFORE NUDGE: TODAY VS TOMORROW */}
-            {tomorrowOutlook && (
-              <section
-                aria-label="Tomorrow Evening-Before Smog Nudge"
-                className="grid gap-4 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-3"
-              >
-                <div className="space-y-1">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-accent">
-                    <Moon className="h-4 w-4" aria-hidden="true" />
-                    <span>Evening-Before Nudge (48h)</span>
-                  </span>
-                  <h2 className="text-lg font-extrabold text-ink">Tomorrow’s Peak PM2.5</h2>
-                  <p className="text-2xl font-extrabold text-ink">
-                    {tomorrowOutlook.tomorrowPeak}{' '}
-                    <span className="text-sm font-semibold text-muted">µg/m³</span>
-                  </p>
-                  <p className="text-xs font-semibold text-muted">
-                    {tomorrowOutlook.deltaPeak > 10
-                      ? `↑ ${tomorrowOutlook.deltaPeak} µg/m³ worse than today — prep N95 & seal windows tonight.`
-                      : tomorrowOutlook.deltaPeak < -10
-                        ? `↓ ${Math.abs(tomorrowOutlook.deltaPeak)} µg/m³ cleaner than today.`
-                        : 'Similar smog level to today — follow the afternoon dip window.'}
-                  </p>
-                </div>
+            {tomorrowOutlook && <TomorrowNudgeCard outlook={tomorrowOutlook} />}
 
-                <div className="rounded-xl border border-border bg-canvas p-4">
-                  <div className="text-xs font-bold text-muted">Tomorrow School Run (7–9 AM)</div>
-                  <div className="mt-1 text-xl font-extrabold text-ink">
-                    ~{tomorrowOutlook.morningMean} µg/m³
-                  </div>
-                  <p className="mt-1 text-xs text-muted">
-                    {tomorrowOutlook.morningMean > 120
-                      ? 'Pack a fitted child N95/KF94 tonight and delay outdoor play.'
-                      : tomorrowOutlook.morningMean > 60
-                        ? 'Moderate haze — sensitive kids should avoid running outdoors.'
-                        : 'Comfortable morning air for school commute.'}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                  <div className="text-xs font-bold text-emerald-900">Tomorrow’s Cleanest Window</div>
-                  <div className="mt-1 text-xl font-extrabold text-accent">
-                    {formatHourAmPm(tomorrowOutlook.cleanestHour)}
-                  </div>
-                  <p className="mt-1 text-xs text-emerald-950">
-                    Forecast dips to ~{tomorrowOutlook.cleanestPm25} µg/m³ — best hour to cross-ventilate
-                    rooms and take short walks.
-                  </p>
-                </div>
-              </section>
-            )}
-
-            {/* 5. 24-HOUR AIR TIMELINE */}
             <section
               aria-label="24-Hour Air Quality Timeline"
               className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm"

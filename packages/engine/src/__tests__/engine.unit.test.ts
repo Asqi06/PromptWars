@@ -208,4 +208,18 @@ describe('Exposure Engine — Unit Tests', () => {
     const emptyPlan = buildSmogDayPlan(emptyRoutineProfile, { ...forecast, hourly: [] }, zeroRoom);
     expect(emptyPlan.hourlySlots.length).toBeGreaterThanOrEqual(1);
   });
+
+  it('evaluates all three School Air Mode decision tiers (GO, MODIFY, NO_GO)', () => {
+    const goDecision = evaluateSchoolAir(makeForecast(Array(24).fill(45)));
+    expect(goDecision.status).toBe('GO');
+    expect(goDecision.parentNoticeEn).toContain('proceed normally');
+
+    const modifyDecision = evaluateSchoolAir(makeForecast(Array(24).fill(140)));
+    expect(modifyDecision.status).toBe('MODIFY');
+    expect(modifyDecision.receipt.deltaPercent.p50).toBeGreaterThan(0);
+
+    const noGoDecision = evaluateSchoolAir(makeForecast(Array(24).fill(260)));
+    expect(noGoDecision.status).toBe('NO_GO');
+    expect(noGoDecision.parentNoticeHi.length).toBeGreaterThan(20);
+  });
 });

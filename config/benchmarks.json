@@ -30,10 +30,10 @@
   "sensitivityMultipliers": {
     "standard": 1.0,
     "child": 0.85,
-    "elder": 0.80,
-    "pregnant": 0.80,
+    "elder": 0.8,
+    "pregnant": 0.8,
     "asthma": 0.75,
-    "copd": 0.70,
+    "copd": 0.7,
     "source": "WHO AQG 2021 vulnerable population precautionary adjustment"
   },
   "medicalDisclaimer": "Estimates show modelled PM2.5 exposure relative to WHO 2021 guidelines. This is not medical advice or a clinical diagnosis. For chest pain, severe shortness of breath, or blue lips, seek emergency care immediately (108 / 112)."

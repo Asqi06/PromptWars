@@ -1,8 +1,4 @@
-import type {
-  CircleStats,
-  FamilyProfile,
-  RoomProfile,
-} from '@saanssaathi/schemas';
+import type { CircleStats, FamilyProfile, RoomProfile } from '@saanssaathi/schemas';
 import {
   buildSmogDayPlan,
   computeExposureWithUncertainty,
@@ -38,7 +34,8 @@ export const GEMINI_TOOL_DECLARATIONS = [
   {
     type: 'function' as const,
     name: 'get_air_now',
-    description: 'Returns current PM2.5, wind speed, and boundary layer height for the coarse geohash-5.',
+    description:
+      'Returns current PM2.5, wind speed, and boundary layer height for the coarse geohash-5.',
     parameters: {
       type: 'object',
       properties: {
@@ -63,7 +60,8 @@ export const GEMINI_TOOL_DECLARATIONS = [
   {
     type: 'function' as const,
     name: 'compute_exposure',
-    description: 'Runs deterministic Monte-Carlo inhaled dose & Smog Day Planner with Impact Receipts.',
+    description:
+      'Runs deterministic Monte-Carlo inhaled dose & Smog Day Planner with Impact Receipts.',
     parameters: {
       type: 'object',
       properties: {
@@ -74,7 +72,8 @@ export const GEMINI_TOOL_DECLARATIONS = [
   {
     type: 'function' as const,
     name: 'simulate_room',
-    description: 'Runs single-zone indoor mass-balance Room Doctor simulation (CADR, DIY CR-box, hacks).',
+    description:
+      'Runs single-zone indoor mass-balance Room Doctor simulation (CADR, DIY CR-box, hacks).',
     parameters: {
       type: 'object',
       properties: {
@@ -85,11 +84,15 @@ export const GEMINI_TOOL_DECLARATIONS = [
   {
     type: 'function' as const,
     name: 'find_swaps',
-    description: 'Returns ranked sustainable swaps with Two Ledgers (Mera Dose vs Shehar ka Kharcha).',
+    description:
+      'Returns ranked sustainable swaps with Two Ledgers (Mera Dose vs Shehar ka Kharcha).',
     parameters: {
       type: 'object',
       properties: {
-        category: { type: 'string', description: 'Optional filter: transport|cooking|heating|waste' },
+        category: {
+          type: 'string',
+          description: 'Optional filter: transport|cooking|heating|waste',
+        },
       },
     },
   },

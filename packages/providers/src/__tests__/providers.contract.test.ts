@@ -9,9 +9,13 @@ import {
 
 function makeMockFetch() {
   return vi.fn(async (input: string | URL | Request) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.includes('air-quality-api.open-meteo.com')) {
-      const hours = Array.from({ length: 24 }, (_, h) => `2026-11-26T${String(h).padStart(2, '0')}:00`);
+      const hours = Array.from(
+        { length: 24 },
+        (_, h) => `2026-11-26T${String(h).padStart(2, '0')}:00`,
+      );
       return new Response(
         JSON.stringify({
           hourly: {
@@ -26,7 +30,10 @@ function makeMockFetch() {
       );
     }
     if (url.includes('api.open-meteo.com/v1/forecast')) {
-      const hours = Array.from({ length: 24 }, (_, h) => `2026-11-26T${String(h).padStart(2, '0')}:00`);
+      const hours = Array.from(
+        { length: 24 },
+        (_, h) => `2026-11-26T${String(h).padStart(2, '0')}:00`,
+      );
       return new Response(
         JSON.stringify({
           hourly: {
@@ -42,7 +49,13 @@ function makeMockFetch() {
       return new Response(
         JSON.stringify({
           results: [
-            { name: 'New Delhi', admin1: 'Delhi', country: 'India', latitude: 28.6139, longitude: 77.209 },
+            {
+              name: 'New Delhi',
+              admin1: 'Delhi',
+              country: 'India',
+              latitude: 28.6139,
+              longitude: 77.209,
+            },
           ],
         }),
         { status: 200, headers: { 'content-type': 'application/json' } },
@@ -120,7 +133,9 @@ describe('@saanssaathi/providers — Contract Tests', () => {
 
   it('returns empty fire hotspots when FIRMS key omitted and parses CSV when key provided', async () => {
     const mockFetch = makeMockFetch();
-    const withoutKey = createCompositeAirProvider({ fetchImpl: mockFetch as unknown as typeof fetch });
+    const withoutKey = createCompositeAirProvider({
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
     expect(await withoutKey.getNearbyFires('ttnfv')).toEqual([]);
 
     const withKey = createCompositeAirProvider({

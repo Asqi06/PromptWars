@@ -56,7 +56,18 @@ export default function CirclesPage() {
   }
 
   useEffect(() => {
-    void refresh();
+    let active = true;
+    fetch('/api/circles')
+      .then((res) => (res.ok ? (res.json() as Promise<{ circles?: CircleStats[] }>) : null))
+      .then((data) => {
+        if (active && data?.circles) setCircles(data.circles);
+      })
+      .catch((err: unknown) => {
+        if (active) console.warn('Circles fetch unavailable:', String(err));
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -73,7 +84,9 @@ export default function CirclesPage() {
       .then((d) => {
         if (active && d) setSchoolDecision(d);
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (active) console.warn('School decision fetch unavailable:', String(err));
+      });
     return () => {
       active = false;
     };
@@ -264,8 +277,9 @@ export default function CirclesPage() {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-2.5 text-xs font-semibold text-emerald-950">
               Your live daily contribution from {adoptedSwapIds.length} committed habit swap(s):{' '}
               <strong>
-                {realFamilyContribution.pm25} g PM2.5 · {(realFamilyContribution.co2e / 1000).toFixed(2)}{' '}
-                kg CO₂e · {realFamilyContribution.doseSavedPct}% child dose saved
+                {realFamilyContribution.pm25} g PM2.5 ·{' '}
+                {(realFamilyContribution.co2e / 1000).toFixed(2)} kg CO₂e ·{' '}
+                {realFamilyContribution.doseSavedPct}% child dose saved
               </strong>
             </div>
 

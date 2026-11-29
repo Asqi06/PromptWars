@@ -74,7 +74,10 @@ describe('Exposure Engine — 5 Golden Scenarios (PRD Section 14)', () => {
       cookingHours: [8, 20],
     };
     const forecast = diurnalForecast(380, 190);
-    const exp = computeExposureWithUncertainty(profile, forecast, room, { samples: 200, seed: 101 });
+    const exp = computeExposureWithUncertainty(profile, forecast, room, {
+      samples: 200,
+      seed: 101,
+    });
     const plan = buildSmogDayPlan(profile, forecast, room);
 
     expect(exp.members[0]!.status).toBe('severe');
@@ -130,7 +133,10 @@ describe('Exposure Engine — 5 Golden Scenarios (PRD Section 14)', () => {
       cookingHours: [12],
     };
     const forecast = diurnalForecast(190, 110);
-    const exp = computeExposureWithUncertainty(profile, forecast, room, { samples: 200, seed: 202 });
+    const exp = computeExposureWithUncertainty(profile, forecast, room, {
+      samples: 200,
+      seed: 202,
+    });
     expect(exp.members[0]!.whoPercentP50).toBeGreaterThan(100);
     expect(exp.members[0]!.budgetTier).toBe('high_risk');
   });
@@ -170,7 +176,10 @@ describe('Exposure Engine — 5 Golden Scenarios (PRD Section 14)', () => {
       cookingHours: [19],
     };
     const forecast = diurnalForecast(18, 12);
-    const exp = computeExposureWithUncertainty(profile, forecast, room, { samples: 200, seed: 303 });
+    const exp = computeExposureWithUncertainty(profile, forecast, room, {
+      samples: 200,
+      seed: 303,
+    });
     expect(exp.members[0]!.status).toBe('safe');
   });
 
