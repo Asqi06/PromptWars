@@ -46,7 +46,7 @@ export const CopilotResponseSchema = z.object({
   usedFallback: z.boolean().default(false),
   toolsInvoked: z.array(z.string()).default([]),
   modelUsed: z.string().optional(),
-  groundingVerified: z.boolean().default(true),
+  groundingVerified: z.boolean().optional(),
 });
 export type CopilotResponse = z.infer<typeof CopilotResponseSchema>;
 
