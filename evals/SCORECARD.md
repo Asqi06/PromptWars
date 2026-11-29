@@ -1,6 +1,6 @@
 # SaansSaathi LLM & Guardrails Eval Scorecard
 
-- **Date:** 2026-11-26
+- **Date:** 2026-11-29
 - **Mode:** Deterministic CI + Adversarial Hallucination Harness
 - **Total Golden Cases:** 65
 - **Overall Pass Rate:** **100%** (65/65) — Target: >= 95%

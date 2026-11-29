@@ -42,10 +42,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // 4 simple everyday tabs that club all features cleanly for elders & non-tech users
   const navItems = [
     {
-      href: '/',
+      href: '/dashboard',
       label: dict.tabToday,
       Icon: Sun,
-      active: pathname === '/' || pathname === '/planner',
+      active: pathname === '/dashboard' || pathname === '/planner',
       urgent: false,
     },
     {

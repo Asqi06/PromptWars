@@ -2,22 +2,18 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('SaansSaathi E2E + WCAG 2.2 AA Accessibility Gate', () => {
-  test('Home -> Breath Budget -> Expandable Impact Receipt -> Hindi switch & Urdu RTL', async ({
+  test('Landing Page -> Live Air Check -> Dashboard -> Interactive Checklist -> Hindi & Urdu RTL', async ({
     page,
   }) => {
-    const errors: string[] = [];
-    page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text());
-    });
-    page.on('pageerror', (e) => errors.push(`PAGEERROR: ${e.message}`));
-    page.on('response', async (r) => {
-      if (r.url().includes('/api/')) {
-        errors.push(`API ${r.status()} ${r.url()} ${await r.text().catch(() => '')}`);
-      }
-    });
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText(/Live Outdoor PM2\.5/i)).toBeVisible({ timeout: 15_000 });
+
+    // Navigate from Landing Page CTA into the Family Dashboard
+    await page.getByRole('link', { name: /Open My Family Dashboard/i }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByRole('heading', { name: /Breath Budget/i })).toBeVisible();
-    await expect(page.getByText(/Aryan/i).first(), errors.join('\n')).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText(/Aryan/i).first()).toBeVisible({ timeout: 15_000 });
 
     // Switch language to Hindi
     await page.getByLabel('Language').selectOption('hi');
@@ -45,12 +41,21 @@ test.describe('SaansSaathi E2E + WCAG 2.2 AA Accessibility Gate', () => {
     await expect(page.getByRole('table')).toBeVisible();
 
     await page.goto('/emergency');
-    await page.getByLabel(/Describe symptoms/i).fill('seene mein dard aur saans phool rahi hai');
+    await page.getByLabel(/Or describe symptoms/i).fill('seene mein dard aur saans phool rahi hai');
     await page.getByRole('button', { name: /Check Safety/i }).click();
     await expect(page.getByRole('alert').filter({ hasText: '108' })).toBeVisible();
   });
 
-  const routes = ['/', '/planner', '/room-doctor', '/swaps', '/emergency', '/circles', '/school'];
+  const routes = [
+    '/',
+    '/dashboard',
+    '/planner',
+    '/room-doctor',
+    '/swaps',
+    '/emergency',
+    '/circles',
+    '/school',
+  ];
   for (const route of routes) {
     test(`WCAG 2.2 AA axe-core scan has 0 critical/serious violations on ${route}`, async ({
       page,

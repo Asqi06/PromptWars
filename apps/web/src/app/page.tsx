@@ -1,399 +1,494 @@
 'use client';
 
-import React, { useState } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  AlertTriangle,
+  AlertOctagon,
   ArrowRight,
-  CalendarClock,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Flame,
-  Home as HomeIcon,
-  ShieldAlert,
+  FileCheck2,
+  Home,
+  Languages,
+  LocateFixed,
+  MapPin,
+  Mic,
+  ShieldCheck,
+  Thermometer,
+  Type,
+  Users,
   Volume2,
   Wind,
 } from 'lucide-react';
-import { AppShell } from '@/components/AppShell';
+import type { AirNow, Language } from '@saanssaathi/schemas';
 import { useAppContext } from '@/components/AccessibilityProvider';
-import { BreathRing } from '@/components/BreathRing';
 import { ImpactReceiptCard } from '@/components/ImpactReceiptCard';
-import { usePlanData } from '@/lib/use-plan-data';
+import { VoiceCopilotDrawer } from '@/components/VoiceCopilotDrawer';
+import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
+import { PERSONA_PRESETS } from '@/lib/profile-store';
 import { speakText } from '@/lib/voice';
 
-const AccessibleChart = dynamic(
-  () => import('@/components/AccessibleChart').then((m) => m.AccessibleChart),
-  { ssr: false },
-);
+const QUICK_CITIES = [
+  { label: 'New Delhi', geohash5: 'ttnfu' },
+  { label: 'Lucknow', geohash5: 'tu9v5' },
+  { label: 'Patna', geohash5: 'tutg4' },
+  { label: 'Kolkata', geohash5: 'tun8z' },
+  { label: 'Mumbai', geohash5: 'te7ud' },
+];
 
-function formatHourAmPm(hour: number): string {
-  const h = ((hour % 24) + 24) % 24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const twelve = h % 12 === 0 ? 12 : h % 12;
-  return `${twelve}:00 ${suffix}`;
+function getSimpleAirStatus(pm25: number) {
+  if (pm25 <= 30) return { label: 'Good', barPct: 12, tone: 'bg-emerald-700 text-white', note: 'Safe for outdoor walks and open windows.' };
+  if (pm25 <= 60) return { label: 'Satisfactory', barPct: 28, tone: 'bg-teal-700 text-white', note: 'Generally comfortable; sensitive people watch morning haze.' };
+  if (pm25 <= 90) return { label: 'Moderate', barPct: 46, tone: 'bg-amber-700 text-white', note: 'Kids with asthma and elders should avoid heavy running outside.' };
+  if (pm25 <= 120) return { label: 'Poor', barPct: 64, tone: 'bg-orange-700 text-white', note: 'Wear an N95 mask outdoors and open windows only in afternoon.' };
+  if (pm25 <= 250) return { label: 'Very Poor', barPct: 82, tone: 'bg-orange-800 text-white', note: 'Keep windows closed most of the day; run room filtration.' };
+  return { label: 'Severe', barPct: 96, tone: 'bg-red-800 text-white', note: 'Stay indoors, seal gaps, and wear fitted N95 for essential trips.' };
 }
 
-function getAirVerdict(pm25: number, lang: string) {
-  if (pm25 <= 30) {
-    return {
-      tone: 'border-emerald-400 bg-emerald-50 text-emerald-950',
-      badge: lang === 'hi' ? 'हवा साफ़ है' : 'Air is Clean',
-      advice:
-        lang === 'hi'
-          ? 'बाहर टहलना और खिड़की खोलना सुरक्षित है।'
-          : 'Safe for normal outdoor walks and open windows.',
-      Icon: CheckCircle2,
-    };
-  }
-  if (pm25 <= 90) {
-    return {
-      tone: 'border-amber-400 bg-amber-50 text-amber-950',
-      badge: lang === 'hi' ? 'हवा थोड़ी खराब है' : 'Air is Moderate — Be Careful',
-      advice:
-        lang === 'hi'
-          ? 'बच्चे और बुजुर्ग सुबह-शाम भारी कसरत से बचें।'
-          : 'Sensitive kids and elders should keep outdoor time gentle.',
-      Icon: AlertTriangle,
-    };
-  }
-  if (pm25 <= 250) {
-    return {
-      tone: 'border-orange-400 bg-orange-50 text-orange-950',
-      badge: lang === 'hi' ? 'हवा खराब है — बाहर N95 पहनें' : 'Air is Poor — Wear N95 Outside',
-      advice:
-        lang === 'hi'
-          ? 'घर के अंदर रहें और खिड़की सिर्फ दोपहर के सबसे साफ समय में खोलें।'
-          : 'Stay indoors as much as possible and open windows only in the afternoon dip.',
-      Icon: AlertTriangle,
-    };
-  }
-  return {
-    tone: 'border-red-500 bg-red-50 text-red-950',
-    badge: lang === 'hi' ? 'हवा बहुत गंभीर है — घर के अंदर रहें' : 'Air is Severe — Stay Indoors',
-    advice:
-      lang === 'hi'
-        ? 'दरवाज़े-खिड़कियाँ बंद रखें, प्यूरीफायर चलाएँ और बाहर जाने से बचें।'
-        : 'Keep doors and windows shut, run your purifier, and avoid outdoor trips.',
-    Icon: ShieldAlert,
-  };
-}
+export default function LandingPage() {
+  const router = useRouter();
+  const { language, setLanguage, dict, largeText, setLargeText, profile, setProfile, applyPreset } =
+    useAppContext();
+  const [liveAir, setLiveAir] = useState<AirNow | null>(null);
+  const [loadingAir, setLoadingAir] = useState(true);
+  const [locating, setLocating] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
 
-export default function HomePage() {
-  const { profile, room, dict, language } = useAppContext();
-  const [showCigAnalogy, setShowCigAnalogy] = useState(false);
-  const [showHourlyChart, setShowHourlyChart] = useState(false);
-  const { data, loading, offlineFallback } = usePlanData(profile, room, showCigAnalogy);
-
-  const verdict = data ? getAirVerdict(data.airNow.pm25, language) : null;
-  const VerdictIcon = verdict?.Icon ?? Wind;
-
-  function handleReadAloud() {
-    if (!data || !verdict) return;
-    const winStart = formatHourAmPm(data.plan.bestVentilationWindow.startHour);
-    const winEnd = formatHourAmPm(data.plan.bestVentilationWindow.endHour);
-    const spoken =
-      language === 'hi'
-        ? `${profile.cityLabel} में अभी ${verdict.badge}। ${verdict.advice} खिड़की खोलने का सबसे सही समय ${winStart} से ${winEnd} है।`
-        : `In ${profile.cityLabel} right now: ${verdict.badge}. ${verdict.advice} Best time to open windows is ${winStart} to ${winEnd}.`;
-    speakText(spoken, language);
-  }
-
-  const chartData =
-    data?.plan.hourlySlots.map((slot) => ({
-      label: `${String(slot.hourOfDay).padStart(2, '0')}:00`,
-      outdoor: slot.outdoorPm25,
-      indoor: slot.indoorPm25,
-    })) ?? [];
-
-  // Clubbed 4-part simple day guide (Morning / Afternoon / Evening / Night)
-  const dayPeriods = data
-    ? [
-        { label: language === 'hi' ? 'सुबह (6–11 AM)' : 'Morning (6–11 AM)', hours: [6, 7, 8, 9, 10] },
-        { label: language === 'hi' ? 'दोपहर (12–4 PM)' : 'Afternoon (12–4 PM)', hours: [12, 13, 14, 15, 16] },
-        { label: language === 'hi' ? 'शाम (5–9 PM)' : 'Evening (5–9 PM)', hours: [17, 18, 19, 20, 21] },
-        { label: language === 'hi' ? 'रात (10 PM–5 AM)' : 'Night (10 PM–5 AM)', hours: [22, 23, 0, 1, 2, 3, 4, 5] },
-      ].map((period) => {
-        const matching = data.plan.hourlySlots.filter((s) => period.hours.includes(s.hourOfDay));
-        const avg =
-          matching.length > 0
-            ? Math.round(matching.reduce((a, b) => a + b.outdoorPm25, 0) / matching.length)
-            : Math.round(data.airNow.pm25);
-        const status =
-          avg <= 60 ? 'Best Time' : avg <= 150 ? 'Wear Mask' : 'Stay Indoors';
-        const badgeStyle =
-          avg <= 60
-            ? 'bg-emerald-100 text-emerald-950 border-emerald-300'
-            : avg <= 150
-              ? 'bg-amber-100 text-amber-950 border-amber-300'
-              : 'bg-red-100 text-red-950 border-red-300';
-        return { label: period.label, avg, status, badgeStyle };
+  useEffect(() => {
+    let active = true;
+    setLoadingAir(true);
+    fetch(`/api/air?geohash=${encodeURIComponent(profile.geohash5)}&hours=24`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ airNow: AirNow }>) : null))
+      .then((payload) => {
+        if (active && payload?.airNow) setLiveAir(payload.airNow);
       })
-    : [];
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingAir(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [profile.geohash5]);
+
+  function selectQuickCity(city: { label: string; geohash5: string }) {
+    setProfile({ ...profile, cityLabel: city.label, geohash5: city.geohash5 });
+  }
+
+  function handleDetectLocation() {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await fetch(
+            `/api/reverse-geocode?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`,
+          );
+          if (res.ok) {
+            const data = (await res.json()) as { geohash5: string; cityLabel: string };
+            setProfile({ ...profile, geohash5: data.geohash5, cityLabel: data.cityLabel });
+          }
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: false, timeout: 7000 },
+    );
+  }
+
+  function openPersona(presetId: string) {
+    applyPreset(presetId);
+    router.push('/dashboard');
+  }
+
+  const airMeta = liveAir ? getSimpleAirStatus(liveAir.pm25) : null;
+  const isHi = language === 'hi';
 
   return (
-    <AppShell>
-      <div className="space-y-6">
-        {/* 1. BIG CALM VERDICT CARD + 1-TAP READ ALOUD */}
-        <section
-          className={`rounded-3xl border-2 p-5 shadow-sm sm:p-6 ${
-            verdict ? verdict.tone : 'border-border bg-surface text-ink'
-          }`}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-ink">
-                <VerdictIcon className="h-4 w-4" aria-hidden="true" />
-                <span>{verdict ? verdict.badge : dict.physicsBadge}</span>
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {dict.heroTitle}
-              </h1>
-              <p className="text-base opacity-90">
-                {verdict ? verdict.advice : dict.heroSubtitle}
-              </p>
-            </div>
+    <div className="min-h-screen bg-canvas text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-5 focus:py-3 focus:font-bold text-white"
+      >
+        {dict.skipToContent}
+      </a>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {data && (
+      {/* Minimal, Calm Landing Header */}
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+          <Link href="/" className="flex items-center gap-2.5 font-bold text-ink">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-white">
+              <Wind className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-lg leading-tight">{dict.brandName}</span>
+              <span className="block text-xs font-medium text-muted">{dict.tagline}</span>
+            </span>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3">
+              <Languages className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span className="sr-only">Language</span>
+              <select
+                aria-label="Language"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as Language)}
+                className="tap-target bg-transparent text-sm font-semibold text-ink focus:outline-none"
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.native}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setLargeText(!largeText)}
+              aria-pressed={largeText}
+              aria-label={dict.largeText}
+              className={`tap-target inline-flex items-center gap-1 rounded-xl border px-3 text-sm font-bold ${
+                largeText
+                  ? 'border-accent bg-accent text-white'
+                  : 'border-border bg-canvas text-ink'
+              }`}
+            >
+              <Type className="h-4 w-4" aria-hidden="true" />
+              <span>A+</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setVoiceOpen(true)}
+              className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-accent bg-emerald-50 px-3.5 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              <span>{dict.voiceAsk}</span>
+            </button>
+
+            <Link
+              href="/dashboard"
+              className="tap-target inline-flex items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-white hover:bg-[#0A4E45]"
+            >
+              <span>{isHi ? 'डैशबोर्ड खोलें' : 'Open Dashboard'}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" className="mx-auto max-w-6xl space-y-16 px-4 py-10 sm:py-14">
+        {/* HERO: Human Explanation + Real Live Air Checker */}
+        <section className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-950">
+              <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span>
+                {isHi
+                  ? '100% मुफ़्त · सही फ़िज़िक्स हिसाब · 6 भारतीय भाषाएँ'
+                  : '100% Free · Physics-Calculated Numbers · 6 Languages + Voice'}
+              </span>
+            </p>
+
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-5xl">
+              {isHi
+                ? 'सिर्फ़ AQI नंबर नहीं — जानिए आपका परिवार आज क्या साँस ले रहा है।'
+                : 'Don’t just read an AQI number. Know what your family actually breathes.'}
+            </h1>
+
+            <p className="max-w-xl text-lg text-muted">
+              {isHi
+                ? 'साँससाथी आपको साफ़ भाषा में बताता है: खिड़की कब खोलें, बच्चों को स्कूल कब और कौन से मास्क में भेजें, और कमरे का प्यूरीफायर सही है या नहीं — हर सलाह के साथ सबूत (Impact Receipt)।'
+                : 'SaansSaathi turns confusing pollution numbers into clear daily steps — the exact hours to open windows, safest school walk plan, room air purifier sizing, and honest proof for every recommendation.'}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/dashboard"
+                className="tap-target inline-flex items-center gap-2 rounded-2xl bg-accent px-7 py-3.5 text-base font-extrabold text-white shadow-sm hover:bg-[#0A4E45]"
+              >
+                <span>{isHi ? 'मेरा परिवार डैशबोर्ड खोलें' : 'Open My Family Dashboard'}</span>
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleDetectLocation}
+                disabled={locating}
+                className="tap-target inline-flex items-center gap-2 rounded-2xl border-2 border-border bg-surface px-5 py-3.5 text-sm font-bold text-ink hover:border-accent"
+              >
+                <LocateFixed className="h-5 w-5 text-accent" aria-hidden="true" />
+                <span>{locating ? 'Finding city…' : isHi ? 'मेरा शहर पहचानें' : 'Use My Location'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* LIVE REAL AIR CARD (Not a Mock!) */}
+          <div className="rounded-3xl border-2 border-border bg-surface p-6 shadow-md lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-accent" aria-hidden="true" />
+                <h2 className="text-lg font-extrabold text-ink">{profile.cityLabel}</h2>
+              </div>
+              {liveAir && (
                 <button
                   type="button"
-                  onClick={handleReadAloud}
-                  className="tap-target inline-flex items-center gap-2 rounded-2xl bg-ink px-5 py-3 text-sm font-bold text-white shadow-sm hover:opacity-90"
+                  onClick={() =>
+                    speakText(
+                      `${profile.cityLabel} live PM2.5 is ${Math.round(liveAir.pm25)} micrograms per cubic meter. Air status is ${airMeta?.label}. ${airMeta?.note}`,
+                      language,
+                    )
+                  }
+                  aria-label="Listen to live air check"
+                  className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-border bg-canvas px-3 text-xs font-bold text-ink hover:border-accent"
                 >
-                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                  <Volume2 className="h-4 w-4 text-accent" aria-hidden="true" />
                   <span>{dict.listenSummary}</span>
                 </button>
               )}
             </div>
-          </div>
 
-          {data?.plan.emergencyTriggered && (
-            <div
-              role="alert"
-              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-red-600 bg-white px-4 py-3 text-sm text-red-950"
-            >
-              <div className="flex items-center gap-2 font-bold">
-                <ShieldAlert className="h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
-                <span>
-                  Severe smog today (peak {data.plan.peakOutdoorPm25} µg/m³). Tap for the 6-step
-                  safety checklist or emergency help.
-                </span>
+            {/* Quick City Selector */}
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {QUICK_CITIES.map((c) => (
+                <button
+                  key={c.geohash5}
+                  type="button"
+                  onClick={() => selectQuickCity(c)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                    profile.geohash5 === c.geohash5
+                      ? 'border-accent bg-accent text-white'
+                      : 'border-border bg-canvas text-ink hover:border-accent'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+
+            {loadingAir && !liveAir ? (
+              <div className="mt-5 h-36 animate-pulse rounded-2xl bg-canvas" />
+            ) : liveAir && airMeta ? (
+              <div className="mt-5 space-y-4">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      Live Outdoor PM2.5
+                    </div>
+                    <div className="text-4xl font-extrabold text-ink">
+                      {Math.round(liveAir.pm25)}{' '}
+                      <span className="text-base font-medium text-muted">µg/m³</span>
+                    </div>
+                  </div>
+                  <span className={`rounded-xl px-3.5 py-1.5 text-sm font-extrabold ${airMeta.tone}`}>
+                    {airMeta.label}
+                  </span>
+                </div>
+
+                {/* Clear Visual Severity Meter */}
+                <div>
+                  <div className="relative h-3 w-full overflow-hidden rounded-full bg-gradient-to-r from-emerald-600 via-amber-500 to-red-800">
+                    <div
+                      className="absolute top-0 h-3 w-2 -translate-x-1/2 rounded-full border-2 border-white bg-ink shadow"
+                      style={{ left: `${airMeta.barPct}%` }}
+                    />
+                  </div>
+                  <div className="mt-1 flex justify-between text-[11px] font-semibold text-muted">
+                    <span>Good (15)</span>
+                    <span>Moderate (90)</span>
+                    <span>Severe (250+)</span>
+                  </div>
+                </div>
+
+                <p className="rounded-xl bg-canvas p-3.5 text-sm font-semibold text-ink">
+                  {airMeta.note}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <Wind className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                    Wind {liveAir.windSpeedKmh} km/h
+                  </span>
+                  {liveAir.temperatureC !== undefined && (
+                    <span className="inline-flex items-center gap-1">
+                      <Thermometer className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                      {Math.round(liveAir.temperatureC)}°C
+                      {liveAir.humidityPct !== undefined ? ` · ${Math.round(liveAir.humidityPct)}% RH` : ''}
+                    </span>
+                  )}
+                  <span className="text-accent">
+                    {liveAir.sourceQuality === 'estimated' ? 'Estimated baseline' : 'Live Open-Meteo'}
+                  </span>
+                </div>
+
+                <Link
+                  href="/dashboard"
+                  className="tap-target flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-bold text-white hover:opacity-90"
+                >
+                  <span>See {profile.cityLabel} Family Plan &amp; Window Timings</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                href="/emergency"
-                className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-sm font-bold text-white hover:bg-red-900"
-              >
-                <span>Open Help</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          )}
-
-          {data && data.fires.length > 0 && (
-            <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white/85 px-3.5 py-2 text-xs font-semibold text-amber-950">
-              <Flame className="h-4 w-4 text-amber-700" aria-hidden="true" />
-              <span>
-                Smoke alert: {data.fires.length} nearby crop/biomass fire(s) detected upwind (
-                {data.fires[0]!.distanceKm} km {data.fires[0]!.bearing}).
-              </span>
-            </div>
-          )}
+            ) : null}
+          </div>
         </section>
 
-        {loading && !data ? (
-          <div className="grid gap-4 sm:grid-cols-3" aria-busy="true">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-44 animate-pulse rounded-2xl border border-border bg-surface p-5"
-              />
+        {/* SECTION 2: WHY SAANSSAATHI IS DIFFERENT (Real Interactive Proof) */}
+        <section className="grid gap-8 border-t border-border pt-12 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">
+              Every recommendation comes with an Impact Receipt.
+            </h2>
+            <p className="text-base text-muted">
+              Most apps show an alarming number and tell you &ldquo;stay indoors&rdquo; — even when
+              cooking smoke or leaky windows make indoor air worse. SaansSaathi runs a verified
+              indoor + inhaled-dose physics model so AI never guesses your health numbers.
+            </p>
+            <ul className="space-y-2.5 text-sm font-medium text-ink">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                <span>Compares against WHO 2021 safe daily limit (15 µg/m³)</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                <span>Honest uncertainty range (p10–p90), never fake precision</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                <span>Built for elders: large text, voice mode, 6 languages + Urdu RTL</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 lg:col-span-7">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
+              <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+              <span>Interactive Preview — Click to Expand Receipt</span>
+            </div>
+            <ImpactReceiptCard
+              defaultOpen={true}
+              receipt={{
+                id: 'landing-preview',
+                whatChanged:
+                  'Wear a fitted N95 for the 8:00 AM school walk & open windows only 1:00–3:00 PM',
+                impactHeadline:
+                  "Aryan's modelled daily PM2.5 dose drops ~31% (honest range 22–38%)",
+                deltaPercent: { p10: 22, p50: 31, p90: 38 },
+                deltaDoseUg: { p10: 44, p50: 62, p90: 78 },
+                assumptions: [
+                  'EPA Exposure Factors Handbook child moderate breathing rate (1.15 m³/h)',
+                  'Fitted N95 filtration efficiency 88–97% (NIOSH / Shakya et al.)',
+                  'Single-zone indoor mass-balance model with 200-sample Monte-Carlo',
+                ],
+                confidence: 'High',
+                sources: [
+                  { label: 'WHO AQG 2021', url: 'https://www.who.int/publications/i/item/9789240034228' },
+                  { label: 'US EPA Exposure Factors', url: 'https://www.epa.gov/expobox/about-exposure-factors-handbook' },
+                ],
+                disclaimer:
+                  'Modelled PM2.5 exposure relative to WHO 2021 guidelines — not medical advice or a clinical diagnosis.',
+              }}
+            />
+          </div>
+        </section>
+
+        {/* SECTION 3: START INSTANTLY AS ONE OF 4 REAL HOUSEHOLDS */}
+        <section className="space-y-5 border-t border-border pt-12">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">
+                Try it live for a family like yours
+              </h2>
+              <p className="mt-1 text-base text-muted">
+                Tap any household below to open their real live dashboard — or add your own family
+                members inside.
+              </p>
+            </div>
+            <Link
+              href="/dashboard"
+              className="text-sm font-bold text-accent underline underline-offset-4 hover:text-[#0A4E45]"
+            >
+              Or go straight to Dashboard →
+            </Link>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PERSONA_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => openPersona(preset.id)}
+                className="tap-target flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 text-left transition hover:border-accent hover:shadow-sm"
+              >
+                <div>
+                  <span className="inline-block rounded-md bg-canvas px-2.5 py-1 text-xs font-bold text-accent">
+                    {preset.profile.cityLabel}
+                  </span>
+                  <h3 className="mt-2.5 text-base font-bold text-ink">{preset.label}</h3>
+                  <p className="mt-1.5 text-sm text-muted">{preset.tagline}</p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-accent">
+                  Open Live Plan <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </button>
             ))}
           </div>
-        ) : data ? (
-          <>
-            {/* 2. THREE BIG QUICK-GLANCE CARDS (ZERO JARGON!) */}
-            <section aria-label="Quick daily timings" className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-emerald-300 bg-surface p-5 shadow-sm">
-                <div className="flex items-center gap-2 text-sm font-bold text-accent">
-                  <Wind className="h-5 w-5" aria-hidden="true" />
-                  <span>{dict.bestWindowLabel}</span>
-                </div>
-                <p className="mt-2 text-2xl font-extrabold text-ink">
-                  {formatHourAmPm(data.plan.bestVentilationWindow.startHour)} –{' '}
-                  {formatHourAmPm(data.plan.bestVentilationWindow.endHour)}
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Keep windows shut the rest of the day.
-                </p>
-              </div>
+        </section>
 
-              <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-                <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <Clock className="h-5 w-5 text-accent" aria-hidden="true" />
-                  <span>Safest Time to Step Out</span>
-                </div>
-                <p className="mt-2 text-2xl font-extrabold text-ink">
-                  {formatHourAmPm(data.plan.safestOutdoorHour.hourOfDay)}
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Lowest outdoor PM2.5 today (~{data.plan.safestOutdoorHour.pm25} µg/m³).
-                </p>
-              </div>
+        {/* SECTION 4: EVERYTHING IN 4 SIMPLE TABS */}
+        <section className="grid gap-4 border-t border-border pt-12 sm:grid-cols-3">
+          <Link
+            href="/room-doctor"
+            className="rounded-2xl border border-border bg-surface p-5 transition hover:border-accent"
+          >
+            <Home className="h-6 w-6 text-accent" aria-hidden="true" />
+            <h3 className="mt-3 text-lg font-bold text-ink">Home Air &amp; Daily Swaps</h3>
+            <p className="mt-1 text-sm text-muted">
+              Check if your air purifier fits your room, build a ₹3,500 DIY Corsi-Rosenthal box, and
+              compare habits for your lungs vs your city.
+            </p>
+          </Link>
+          <Link
+            href="/circles"
+            className="rounded-2xl border border-border bg-surface p-5 transition hover:border-accent"
+          >
+            <Users className="h-6 w-6 text-accent" aria-hidden="true" />
+            <h3 className="mt-3 text-lg font-bold text-ink">Mohalla &amp; School Mode</h3>
+            <p className="mt-1 text-sm text-muted">
+              Privacy-protected RWA circles (k &ge; 5 families) and instant GO / MODIFY / NO-GO
+              school sports circulars in English &amp; Hindi.
+            </p>
+          </Link>
+          <Link
+            href="/emergency"
+            className="rounded-2xl border border-red-200 bg-red-50/40 p-5 transition hover:border-red-500"
+          >
+            <AlertOctagon className="h-6 w-6 text-red-700" aria-hidden="true" />
+            <h3 className="mt-3 text-lg font-bold text-ink">1-Tap Emergency Safety</h3>
+            <p className="mt-1 text-sm text-muted">
+              Direct 108 / 112 buttons, 1-tap offline symptom checker in 6 Indian languages, and a
+              calm 6-step severe smog home checklist.
+            </p>
+          </Link>
+        </section>
+      </main>
 
-              <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-                <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <HomeIcon className="h-5 w-5 text-accent" aria-hidden="true" />
-                  <span>Outdoor Air in {profile.cityLabel}</span>
-                </div>
-                <p className="mt-2 text-2xl font-extrabold text-ink">
-                  {Math.round(data.airNow.pm25)}{' '}
-                  <span className="text-sm font-normal text-muted">µg/m³ PM2.5</span>
-                </p>
-                <p className="mt-1 text-xs font-semibold text-accent">
-                  {offlineFallback
-                    ? 'Saved offline plan'
-                    : data.airNow.sourceQuality === 'estimated'
-                      ? 'Estimated baseline (live feed unavailable)'
-                      : 'Live local air data'}
-                </p>
-              </div>
-            </section>
-
-            {/* 3. WHAT TO DO TODAY — SIMPLE NUMBERED STEPS + IMPACT RECEIPTS */}
-            <section className="space-y-4" aria-labelledby="top-actions-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="top-actions-heading" className="text-xl font-bold text-ink">
-                  {dict.topActionsHeading}
-                </h2>
-                <span className="text-xs font-semibold text-muted">{dict.physicsBadge}</span>
-              </div>
-
-              <div className="space-y-3">
-                {data.plan.recommendations.map((rec, idx) => (
-                  <div
-                    key={rec.receipt.id}
-                    className="space-y-3 rounded-2xl border border-border bg-surface p-5 shadow-sm"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-extrabold text-white">
-                        {idx + 1}
-                      </span>
-                      <p className="pt-0.5 text-base font-bold text-ink">
-                        {language === 'hi' ? rec.actionHi : rec.action}
-                      </p>
-                    </div>
-                    <ImpactReceiptCard receipt={rec.receipt} defaultOpen={idx === 0} />
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 4. YOUR FAMILY'S BREATH BUDGET */}
-            <section className="space-y-3" aria-label="Family Breath Budget rings">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-bold text-ink">
-                    Your Family ({profile.label})
-                  </h2>
-                  <p className="text-sm text-muted">{dict.whoBenchmarkNote}</p>
-                </div>
-                <label className="tap-target inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-xs font-semibold text-ink">
-                  <input
-                    type="checkbox"
-                    checked={showCigAnalogy}
-                    onChange={(e) => setShowCigAnalogy(e.target.checked)}
-                    className="h-4 w-4 accent-accent"
-                  />
-                  <span>{dict.cigToggleLabel}</span>
-                </label>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {data.exposure.members.map((member) => (
-                  <BreathRing
-                    key={member.memberId}
-                    name={member.name}
-                    ageGroup={member.ageGroup}
-                    budgetTier={member.budgetTier}
-                    whoPercentP50={member.whoPercentP50}
-                    doseRange={member.doseUg}
-                    whoBudgetUg={member.whoBudgetUg}
-                    status={member.status}
-                    equivalent24hPm25={member.equivalent24hPm25}
-                    showCigaretteAnalogy={showCigAnalogy}
-                  />
-                ))}
-              </div>
-            </section>
-
-            {/* 5. CLUBBED DAY PLANNER (SIMPLE 4-PART TIMELINE + OPTIONAL FULL CHART) */}
-            <section
-              aria-label="Simple Morning to Night Air Guide"
-              className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="flex items-center gap-2 text-xl font-bold text-ink">
-                    <CalendarClock className="h-5 w-5 text-accent" aria-hidden="true" />
-                    <span>Morning to Night Air Guide</span>
-                  </h2>
-                  <p className="text-sm text-muted">
-                    At-a-glance plan for when to stay inside and when air clears up.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowHourlyChart((v) => !v)}
-                  className="tap-target inline-flex items-center gap-2 rounded-xl border border-border bg-canvas px-4 text-sm font-bold text-ink hover:border-accent"
-                >
-                  <span>{showHourlyChart ? 'Hide 24-Hour Chart' : 'See 24-Hour Chart'}</span>
-                  {showHourlyChart ? (
-                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {dayPeriods.map((p) => (
-                  <div
-                    key={p.label}
-                    className={`rounded-2xl border p-4 ${p.badgeStyle}`}
-                  >
-                    <div className="text-xs font-bold uppercase tracking-wide opacity-80">
-                      {p.label}
-                    </div>
-                    <div className="mt-1 text-lg font-extrabold">{p.status}</div>
-                    <div className="mt-0.5 text-xs font-medium">Avg ~{p.avg} µg/m³ PM2.5</div>
-                  </div>
-                ))}
-              </div>
-
-              {showHourlyChart && (
-                <div className="pt-2">
-                  <AccessibleChart
-                    title="24-Hour Outdoor vs Indoor PM2.5 Forecast"
-                    summary={`Peak outdoor PM2.5 ${data.plan.peakOutdoorPm25} µg/m³. Best window ${formatHourAmPm(data.plan.bestVentilationWindow.startHour)}–${formatHourAmPm(data.plan.bestVentilationWindow.endHour)}.`}
-                    data={chartData}
-                    series={[
-                      { key: 'outdoor', label: 'Outdoor PM2.5 (µg/m³)', color: '#C2410C' },
-                      { key: 'indoor', label: 'Indoor PM2.5 (µg/m³)', color: '#0F6B5E' },
-                    ]}
-                  />
-                </div>
-              )}
-            </section>
-          </>
-        ) : (
-          <p className="rounded-2xl border border-border bg-surface p-5 text-base text-muted">
-            Could not load today’s air data. Check your internet connection or tap Change City above.
+      <footer className="border-t border-border bg-surface py-8 text-sm text-muted">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
+          <p className="font-semibold text-ink">
+            SaansSaathi · Aapki hawa, aapka hisaab.
           </p>
-        )}
-      </div>
-    </AppShell>
+          <p className="text-xs">
+            100% Free Stack (Open-Meteo, WHO 2021, US EPA, Web Speech API). Zero GPS stored, zero
+            medical diagnoses.
+          </p>
+        </div>
+      </footer>
+
+      <VoiceCopilotDrawer open={voiceOpen} onClose={() => setVoiceOpen(false)} />
+    </div>
   );
 }

@@ -13,7 +13,7 @@ export async function scanRoomPhoto(
   if (!imageBase64 || imageBase64.length < 32) {
     return {
       detected: {},
-      notes: ['No valid image payload supplied — adjust Room Doctor sliders manually.'],
+      notes: ['No valid image payload supplied — adjust Room Doctor controls directly below.'],
       source: 'fallback',
     };
   }
@@ -23,19 +23,21 @@ export async function scanRoomPhoto(
       const res = await llm.analyzeRoomImage(imageBase64, mimeType);
       return { ...res, source: 'gemini_vision' };
     } catch {
-      // Fall through cleanly
+      return {
+        detected: {},
+        notes: [
+          'Gemini Vision temporarily unavailable or rate-limited — please verify your room settings manually below.',
+        ],
+        source: 'fallback',
+      };
     }
   }
 
-  // Deterministic free fallback when GEMINI_API_KEY is not configured
+  // Honest transparency: never pretend to have analysed an image when GEMINI_API_KEY is not configured
   return {
-    detected: {
-      leakiness: 'average',
-      hasExhaustFan: false,
-      cookingFuel: 'lpg',
-    },
+    detected: {},
     notes: [
-      'Photo received (offline/no-API-key preview mode). Pre-filled typical Indian urban flat defaults: LPG cooking, average window leakiness, exhaust fan off — please verify and adjust below.',
+      'Live Photo Room Scan requires a free Google AI Studio GEMINI_API_KEY in .env.local (aistudio.google.com/apikey). Your room sliders below work 100% live right now without an API key.',
     ],
     source: 'fallback',
   };

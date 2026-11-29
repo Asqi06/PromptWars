@@ -13,6 +13,8 @@ export const HourlyAirPointSchema = z.object({
   o3: z.number().min(0).max(2000).optional(),
   windSpeedKmh: z.number().min(0).max(250).default(5),
   boundaryLayerHeightM: z.number().min(20).max(6000).default(450),
+  temperatureC: z.number().min(-40).max(60).optional(),
+  humidityPct: z.number().min(0).max(100).optional(),
 });
 export type HourlyAirPoint = z.infer<typeof HourlyAirPointSchema>;
 
@@ -25,6 +27,8 @@ export const AirNowSchema = z.object({
   o3: z.number().min(0).max(2000).optional(),
   windSpeedKmh: z.number().min(0).max(250).default(5),
   boundaryLayerHeightM: z.number().min(20).max(6000).default(450),
+  temperatureC: z.number().min(-40).max(60).optional(),
+  humidityPct: z.number().min(0).max(100).optional(),
   provider: z.string().min(1),
   sourceQuality: SourceQualitySchema,
 });

@@ -235,6 +235,23 @@ const STORAGE_KEY_PROFILE = 'saanssaathi:profile:v1';
 const STORAGE_KEY_ROOM = 'saanssaathi:room:v1';
 const STORAGE_KEY_ANON_ID = 'saanssaathi:anon_id:v1';
 const STORAGE_KEY_CACHED_PLAN = 'saanssaathi:last_plan:v1';
+const STORAGE_KEY_ADOPTED_SWAPS = 'saanssaathi:adopted_swaps:v1';
+
+export function loadAdoptedSwaps(): string[] {
+  if (typeof window === 'undefined') return ['lpg_to_induction', 'stop_leaf_burning'];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_ADOPTED_SWAPS);
+    if (raw) return JSON.parse(raw) as string[];
+  } catch {
+    // ignore
+  }
+  return ['lpg_to_induction', 'stop_leaf_burning'];
+}
+
+export function saveAdoptedSwaps(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY_ADOPTED_SWAPS, JSON.stringify(ids));
+}
 
 export function getAnonymousMemberId(): string {
   if (typeof window === 'undefined') return 'anon-ssr-0001';
@@ -315,4 +332,5 @@ export async function deleteMyLocalAndCircleData(): Promise<void> {
   window.localStorage.removeItem(STORAGE_KEY_ROOM);
   window.localStorage.removeItem(STORAGE_KEY_ANON_ID);
   window.localStorage.removeItem(STORAGE_KEY_CACHED_PLAN);
+  window.localStorage.removeItem(STORAGE_KEY_ADOPTED_SWAPS);
 }

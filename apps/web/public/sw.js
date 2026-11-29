@@ -1,5 +1,5 @@
 const CACHE_NAME = 'saanssaathi-pwa-v1';
-const APP_SHELL = ['/', '/planner', '/room-doctor', '/swaps', '/emergency', '/circles', '/school'];
+const APP_SHELL = ['/', '/dashboard', '/planner', '/room-doctor', '/swaps', '/emergency', '/circles', '/school'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

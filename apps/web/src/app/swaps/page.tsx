@@ -6,25 +6,24 @@ import { evaluateSwaps } from '@saanssaathi/engine';
 import { AppShell } from '@/components/AppShell';
 import { useAppContext } from '@/components/AccessibilityProvider';
 import { TwoLedgerSwapCard } from '@/components/TwoLedgerSwapCard';
-import { usePlanData } from '@/lib/use-plan-data';
+import { useForecastData } from '@/lib/use-plan-data';
 
 const CATEGORIES = ['all', 'transport', 'cooking', 'heating', 'waste'] as const;
 
 export default function SwapsPage() {
-  const { profile, room, language } = useAppContext();
-  const { data } = usePlanData(profile, room);
+  const { profile, room, language, adoptedSwapIds, toggleAdoptedSwap } = useAppContext();
+  const { forecast } = useForecastData(profile.geohash5);
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('all');
-  const [adoptedIds, setAdoptedIds] = useState<string[]>(['lpg_to_induction', 'stop_leaf_burning']);
 
   const swaps = useMemo(() => {
-    if (!data) return [];
-    return evaluateSwaps(profile, data.forecast, room);
-  }, [data, profile, room]);
+    if (!forecast) return [];
+    return evaluateSwaps(profile, forecast, room);
+  }, [forecast, profile, room]);
 
   const filtered = category === 'all' ? swaps : swaps.filter((s) => s.category === category);
 
   const totals = useMemo(() => {
-    const picked = swaps.filter((s) => adoptedIds.includes(s.id));
+    const picked = swaps.filter((s) => adoptedSwapIds.includes(s.id));
     return picked.reduce(
       (acc, s) => ({
         pm25: acc.pm25 + s.cityLedger.pm25GramsAvoidedPerDay,
@@ -33,11 +32,7 @@ export default function SwapsPage() {
       }),
       { pm25: 0, nox: 0, co2e: 0 },
     );
-  }, [swaps, adoptedIds]);
-
-  function toggleAdopt(id: string) {
-    setAdoptedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
+  }, [swaps, adoptedSwapIds]);
 
   return (
     <AppShell>
@@ -57,7 +52,7 @@ export default function SwapsPage() {
             </div>
 
             <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950">
-              <div className="font-semibold">Your Committed Swaps ({adoptedIds.length}) — City Ledger/Day</div>
+              <div className="font-semibold">Your Committed Swaps ({adoptedSwapIds.length}) — City Ledger/Day</div>
               <div className="mt-1 text-base font-bold">
                 {totals.pm25.toFixed(1)} g PM2.5 · {totals.nox.toFixed(1)} g NOx ·{' '}
                 {(totals.co2e / 1000).toFixed(2)} kg CO₂e
@@ -91,8 +86,8 @@ export default function SwapsPage() {
               key={swap.id}
               swap={swap}
               language={language}
-              adopted={adoptedIds.includes(swap.id)}
-              onToggleAdopt={toggleAdopt}
+              adopted={adoptedSwapIds.includes(swap.id)}
+              onToggleAdopt={toggleAdoptedSwap}
             />
           ))}
         </div>

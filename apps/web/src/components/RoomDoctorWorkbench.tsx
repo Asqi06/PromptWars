@@ -43,22 +43,47 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
     updateRoom({ purifierId, cadrM3h: found?.cadrM3h ?? 0 });
   }
 
+  async function compressImageToBase64(file: File): Promise<{ base64: string; mimeType: 'image/jpeg' }> {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(new Error('Read failed'));
+      reader.readAsDataURL(file);
+    });
+    // Resize large phone photos client-side (< 1024px) via canvas so uploads stay fast and < 800 KB
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Decode failed'));
+        el.src = dataUrl;
+      });
+      const maxDim = 1024;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+        return { base64: compressed.split(',')[1] ?? '', mimeType: 'image/jpeg' };
+      }
+    } catch {
+      // Fall back to original bytes if canvas is unavailable
+    }
+    return {
+      base64: dataUrl.includes(',') ? (dataUrl.split(',')[1] ?? '') : dataUrl,
+      mimeType: 'image/jpeg',
+    };
+  }
+
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setScanning(true);
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = String(reader.result ?? '');
-          resolve(result.includes(',') ? result.split(',')[1] ?? '' : result);
-        };
-        reader.onerror = () => reject(new Error('Read failed'));
-        reader.readAsDataURL(file);
-      });
-      const mimeType =
-        file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
+      const { base64, mimeType } = await compressImageToBase64(file);
       const res = await fetch('/api/room/scan', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -67,6 +92,7 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
       const payload = (await res.json().catch(() => ({}))) as {
         detected?: Partial<RoomProfile>;
         notes?: string[];
+        source?: 'gemini_vision' | 'fallback';
         error?: string;
       };
       if (!res.ok) {
@@ -75,7 +101,7 @@ export function RoomDoctorWorkbench({ forecast }: { forecast: AirForecast }) {
         ]);
         return;
       }
-      if (payload.detected) {
+      if (payload.detected && Object.keys(payload.detected).length > 0) {
         updateRoom(payload.detected);
       }
       setScanNotes(payload.notes ?? ['Photo scan complete — please review inputs below.']);

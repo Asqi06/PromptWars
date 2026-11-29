@@ -6,8 +6,10 @@ import { getDictionary, getLanguageDir, type UiDictionary } from '@/lib/i18n';
 import {
   PERSONA_PRESETS,
   deleteMyLocalAndCircleData,
+  loadAdoptedSwaps,
   loadStoredProfile,
   loadStoredRoom,
+  saveAdoptedSwaps,
   saveStoredProfile,
   saveStoredRoom,
 } from '@/lib/profile-store';
@@ -25,6 +27,8 @@ interface AppContextValue {
   setProfile: (p: FamilyProfile) => void;
   room: RoomProfile;
   setRoom: (r: RoomProfile) => void;
+  adoptedSwapIds: string[];
+  toggleAdoptedSwap: (id: string) => void;
   applyPreset: (presetId: string) => void;
   deleteAllData: () => Promise<void>;
 }
@@ -37,6 +41,10 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   const [highContrast, setHighContrast] = useState(false);
   const [profile, setProfileState] = useState<FamilyProfile>(PERSONA_PRESETS[0]!.profile);
   const [room, setRoomState] = useState<RoomProfile>(PERSONA_PRESETS[0]!.room);
+  const [adoptedSwapIds, setAdoptedSwapIds] = useState<string[]>([
+    'lpg_to_induction',
+    'stop_leaf_burning',
+  ]);
 
   useEffect(() => {
     const storedProfile = loadStoredProfile();
@@ -44,6 +52,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     setProfileState(storedProfile);
     setRoomState(storedRoom);
     setLanguageState(storedProfile.language);
+    setAdoptedSwapIds(loadAdoptedSwaps());
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
@@ -81,6 +90,14 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     saveStoredRoom(next);
   }
 
+  function toggleAdoptedSwap(id: string) {
+    setAdoptedSwapIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      saveAdoptedSwaps(next);
+      return next;
+    });
+  }
+
   function applyPreset(presetId: string) {
     const found = PERSONA_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
@@ -115,6 +132,8 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
         setProfile,
         room,
         setRoom,
+        adoptedSwapIds,
+        toggleAdoptedSwap,
         applyPreset,
         deleteAllData,
       }}

@@ -125,6 +125,8 @@ export function createCompositeAirProvider(opts?: {
         o3: pt.o3,
         windSpeedKmh: pt.windSpeedKmh,
         boundaryLayerHeightM: pt.boundaryLayerHeightM,
+        temperatureC: pt.temperatureC,
+        humidityPct: pt.humidityPct,
         provider: fc.provider,
         sourceQuality: fc.sourceQuality,
       });

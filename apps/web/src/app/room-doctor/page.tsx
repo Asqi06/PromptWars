@@ -12,11 +12,10 @@ import { useForecastData } from '@/lib/use-plan-data';
 const CATEGORIES = ['all', 'transport', 'cooking', 'heating', 'waste'] as const;
 
 export default function RoomDoctorPage() {
-  const { profile, room, language } = useAppContext();
+  const { profile, room, language, adoptedSwapIds, toggleAdoptedSwap } = useAppContext();
   const { forecast } = useForecastData(profile.geohash5);
   const [section, setSection] = useState<'room' | 'swaps'>('room');
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('all');
-  const [adoptedIds, setAdoptedIds] = useState<string[]>(['lpg_to_induction', 'stop_leaf_burning']);
 
   const swaps = useMemo(() => {
     if (!forecast) return [];
@@ -25,10 +24,6 @@ export default function RoomDoctorPage() {
 
   const filteredSwaps =
     category === 'all' ? swaps : swaps.filter((s) => s.category === category);
-
-  function toggleAdopt(id: string) {
-    setAdoptedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
 
   return (
     <AppShell>
@@ -105,8 +100,8 @@ export default function RoomDoctorPage() {
                 key={swap.id}
                 swap={swap}
                 language={language}
-                adopted={adoptedIds.includes(swap.id)}
-                onToggleAdopt={toggleAdopt}
+                adopted={adoptedSwapIds.includes(swap.id)}
+                onToggleAdopt={toggleAdoptedSwap}
               />
             ))}
           </div>

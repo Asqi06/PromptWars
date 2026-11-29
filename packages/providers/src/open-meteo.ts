@@ -24,6 +24,8 @@ interface OpenMeteoWeatherPayload {
     time?: string[];
     wind_speed_10m?: Array<number | null>;
     boundary_layer_height?: Array<number | null>;
+    temperature_2m?: Array<number | null>;
+    relative_humidity_2m?: Array<number | null>;
   };
 }
 
@@ -46,7 +48,7 @@ export function createOpenMeteoProvider(fetchImpl: typeof fetch = fetch): AirPro
     const forecastDays = Math.ceil(clampedHours / 24) + 1;
 
     const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5,pm10,nitrogen_dioxide,ozone&forecast_days=${forecastDays}&timezone=auto`;
-    const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,boundary_layer_height&forecast_days=${forecastDays}&timezone=auto`;
+    const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,boundary_layer_height,temperature_2m,relative_humidity_2m&forecast_days=${forecastDays}&timezone=auto`;
 
     const [aqRes, wxRes] = await Promise.all([
       fetchImpl(aqUrl, { signal: AbortSignal.timeout(3500) }),
@@ -67,6 +69,8 @@ export function createOpenMeteoProvider(fetchImpl: typeof fetch = fetch): AirPro
     const o3Arr = aqJson.hourly?.ozone ?? [];
     const windArr = wxJson.hourly?.wind_speed_10m ?? [];
     const blhArr = wxJson.hourly?.boundary_layer_height ?? [];
+    const tempArr = wxJson.hourly?.temperature_2m ?? [];
+    const humArr = wxJson.hourly?.relative_humidity_2m ?? [];
 
     if (times.length === 0) {
       throw new Error('Open-Meteo returned empty hourly timeline');
@@ -81,6 +85,8 @@ export function createOpenMeteoProvider(fetchImpl: typeof fetch = fetch): AirPro
       o3: o3Arr[idx] != null ? Math.max(0, Number(o3Arr[idx])) : undefined,
       windSpeedKmh: Math.max(0, Number(windArr[idx] ?? 5)),
       boundaryLayerHeightM: Math.max(20, Math.min(6000, Number(blhArr[idx] ?? 450))),
+      temperatureC: tempArr[idx] != null ? Number(tempArr[idx]) : undefined,
+      humidityPct: humArr[idx] != null ? Math.max(0, Math.min(100, Number(humArr[idx]))) : undefined,
     }));
 
     return AirForecastSchema.parse({
